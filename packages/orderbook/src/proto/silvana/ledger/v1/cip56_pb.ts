@@ -10,7 +10,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file silvana/ledger/v1/cip56.proto.
  */
 export const file_silvana_ledger_v1_cip56: GenFile = /*@__PURE__*/
-  fileDesc("Ch1zaWx2YW5hL2xlZGdlci92MS9jaXA1Ni5wcm90bxIRc2lsdmFuYS5sZWRnZXIudjEi6AEKE1RyYW5zZmVyQ2lwNTZQYXJhbXMSFQoNaW5zdHJ1bWVudF9pZBgBIAEoCRIYChBpbnN0cnVtZW50X2FkbWluGAIgASgJEhYKDnJlY2VpdmVyX3BhcnR5GAMgASgJEg4KBmFtb3VudBgEIAEoCRIWCglyZWZlcmVuY2UYBSABKAlIAIgBARIaChJpbnB1dF9ob2xkaW5nX2NpZHMYBiADKAkSHwoSbWF4X2lucHV0X2hvbGRpbmdzGAcgASgNSAGIAQFCDAoKX3JlZmVyZW5jZUIVChNfbWF4X2lucHV0X2hvbGRpbmdzIigKEUFjY2VwdENpcDU2UGFyYW1zEhMKC2NvbnRyYWN0X2lkGAEgASgJQjFaL2dpdGh1Yi5jb20vU2lsdmFuYU9uZS9jYW50b24tYWdlbnQvcHJvdG87bGVkZ2VyYgZwcm90bzM");
+  fileDesc("Ch1zaWx2YW5hL2xlZGdlci92MS9jaXA1Ni5wcm90bxIRc2lsdmFuYS5sZWRnZXIudjEi/QEKE1RyYW5zZmVyQ2lwNTZQYXJhbXMSFQoNaW5zdHJ1bWVudF9pZBgBIAEoCRIYChBpbnN0cnVtZW50X2FkbWluGAIgASgJEhYKDnJlY2VpdmVyX3BhcnR5GAMgASgJEg4KBmFtb3VudBgEIAEoCRIWCglyZWZlcmVuY2UYBSABKAlIAIgBARIaChJpbnB1dF9ob2xkaW5nX2NpZHMYBiADKAkSHwoSbWF4X2lucHV0X2hvbGRpbmdzGAcgASgNSAGIAQESEwoLZGlyZWN0X29ubHkYCCABKAhCDAoKX3JlZmVyZW5jZUIVChNfbWF4X2lucHV0X2hvbGRpbmdzIigKEUFjY2VwdENpcDU2UGFyYW1zEhMKC2NvbnRyYWN0X2lkGAEgASgJQjFaL2dpdGh1Yi5jb20vU2lsdmFuYU9uZS9jYW50b24tYWdlbnQvcHJvdG87bGVkZ2VyYgZwcm90bzM");
 
 /**
  * CIP-56 instrument transfer — fully qualified instrument required
@@ -69,6 +69,13 @@ export type TransferCip56Params = Message<"silvana.ledger.v1.TransferCip56Params
    * @generated from field: optional uint32 max_input_holdings = 7;
    */
   maxInputHoldings?: number | undefined;
+
+  /**
+   * True ⇒ refuse instead of creating a two-step offer when no direct transfer is possible.
+   *
+   * @generated from field: bool direct_only = 8;
+   */
+  directOnly: boolean;
 };
 
 /**
