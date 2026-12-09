@@ -55,7 +55,7 @@ export type ControlLogEntry = Message<"silvana.orderbook.v1.ControlLogEntry"> & 
   canonical: Uint8Array;
 
   /**
-   * 64-byte Ed25519 by the agent key
+   * agent key signature: 64-byte Ed25519 or DER ECDSA P-384
    *
    * @generated from field: bytes signature = 3;
    */
@@ -358,14 +358,14 @@ export const ControllerViewSchema: GenMessage<ControllerView> = /*@__PURE__*/
  */
 export type ControlReceipt = Message<"silvana.orderbook.v1.ControlReceipt"> & {
   /**
-   * silvana.agent.receipt.v1, or v2 for an executed swap
+   * silvana.agent.receipt.v1, or v2 for an executed swap, v3 for an executed USDCx burn
    *
    * @generated from field: bytes canonical = 1;
    */
   canonical: Uint8Array;
 
   /**
-   * 64-byte Ed25519 by the agent key
+   * agent key signature: 64-byte Ed25519 or DER ECDSA P-384
    *
    * @generated from field: bytes signature = 2;
    */
@@ -1944,14 +1944,14 @@ export const GetPolicyResponseSchema: GenMessage<GetPolicyResponse> = /*@__PURE_
  */
 export type PostReceiptRequest = Message<"silvana.orderbook.v1.PostReceiptRequest"> & {
   /**
-   * silvana.agent.receipt.v1, or v2 for an executed swap
+   * silvana.agent.receipt.v1, or v2 for an executed swap, v3 for an executed USDCx burn
    *
    * @generated from field: bytes receipt = 1;
    */
   receipt: Uint8Array;
 
   /**
-   * 64-byte Ed25519 by the agent key
+   * agent key signature: 64-byte Ed25519 or DER ECDSA P-384
    *
    * @generated from field: bytes signature = 2;
    */
@@ -2006,7 +2006,7 @@ export type AckPolicyRequest = Message<"silvana.orderbook.v1.AckPolicyRequest"> 
   receipt: Uint8Array;
 
   /**
-   * 64-byte Ed25519 by the agent key
+   * agent key signature: 64-byte Ed25519 or DER ECDSA P-384
    *
    * @generated from field: bytes signature = 3;
    */

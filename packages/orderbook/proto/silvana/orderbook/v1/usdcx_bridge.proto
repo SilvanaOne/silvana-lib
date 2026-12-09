@@ -1,0 +1,49 @@
+syntax = "proto3";
+
+package silvana.orderbook.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/SilvanaOne/canton-agent/proto;orderbook";
+
+// Whether the USDCx bridge packages resolve for the caller's party together
+// with Digital Asset's bridge parties. The caller is the party of the token.
+service UsdcxBridgeService {
+  rpc GetUsdcxSupport(GetUsdcxSupportRequest) returns (GetUsdcxSupportResponse);
+}
+
+message GetUsdcxSupportRequest {
+  string party_id = 1;  // empty = the token's own party
+}
+
+enum UsdcxSupportStatus {
+  USDCX_SUPPORT_STATUS_UNSPECIFIED = 0;
+  USDCX_SUPPORT_STATUS_AVAILABLE = 1;            // every package resolves, the bridge to a supported version
+  USDCX_SUPPORT_STATUS_NOT_VETTED = 2;           // a package has no version vetted by every party it needs
+  USDCX_SUPPORT_STATUS_UNKNOWN_PARTY = 3;        // the party is not on the global synchronizer
+  USDCX_SUPPORT_STATUS_UNSUPPORTED_VERSION = 4;  // the bridge resolves to a version not supported here
+  USDCX_SUPPORT_STATUS_UNAVAILABLE = 5;          // the check could not be completed
+}
+
+// One package a bridge transaction uses.
+message UsdcxPackageCheck {
+  string package_name = 1;
+  bool vetted = 2;             // false also when this package could not be checked
+  string package_version = 3;  // the version the ledger would use; empty when not vetted
+  string package_id = 4;       // empty when not vetted
+}
+
+message UsdcxSupport {
+  UsdcxSupportStatus status = 1;
+  string bridge_version = 2;                 // empty when the bridge package does not resolve
+  string bridge_package_id = 3;              // empty when the bridge package does not resolve
+  repeated UsdcxPackageCheck packages = 4;   // empty when the status is UNAVAILABLE
+  google.protobuf.Timestamp checked_at = 5;  // when the ledger was asked
+}
+
+message GetUsdcxSupportResponse {
+  string party_id = 1;
+  string network = 2;  // "mainnet" or "testnet"
+  UsdcxSupport support = 3;
+  bool stale = 4;      // the last answer, served because a newer check failed
+}

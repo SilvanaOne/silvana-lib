@@ -62,7 +62,7 @@ enum MarketType {
 // NOTE: Authentication is via gRPC metadata header: authorization: Bearer <token>
 // JWT is self-describing:
 // - Server-signed tokens: no 'jwk' header, verified with JWT_PUBLIC_KEY env var
-// - External account tokens: 'jwk' header with Ed25519 public key (RFC 8037),
+// - External account tokens: 'jwk' header with an Ed25519 (RFC 8037) or P-384 (RFC 7518) public key,
 //   verified against 'sub' claim (party_id) fingerprint
 
 // Instrument message
@@ -129,7 +129,7 @@ message Order {
   google.protobuf.Timestamp created_at = 20;
   google.protobuf.Timestamp updated_at = 21;
   optional google.protobuf.Timestamp cancelled_at = 22;
-  optional string signature = 23;  // Base64-encoded Ed25519 signature for order authentication
+  optional string signature = 23;  // Base64-encoded 64-byte Ed25519 or DER ECDSA P-384 signature for order authentication
   bytes signed_data = 24;  // Original signed order data (binary)
   uint64 nonce = 25;  // Unique nonce per trader for replay protection
   // Liquidity-provider matching constraints (RFQ-like behavior for terminal orders)
@@ -510,7 +510,7 @@ message SubmitOrderRequest {
   optional google.protobuf.Struct credentials = 9;
   optional google.protobuf.Struct requirements = 10;
   optional google.protobuf.Struct metadata = 11;
-  optional string signature = 12;  // Base64-encoded Ed25519 signature for order authentication
+  optional string signature = 12;  // Base64-encoded 64-byte Ed25519 or DER ECDSA P-384 signature for order authentication
   bytes signed_data = 13;  // Original signed order data (binary)
   uint64 nonce = 14;  // Unique nonce per trader for replay protection
   // Liquidity-provider matching constraints. Unset only_liquidity_providers ⇒ server defaults to true.
@@ -1086,6 +1086,7 @@ message EstimateSettlementFeesRequest {
   string market_id = 1;
   string base_quantity = 2;               // DECIMAL as string
   string price = 3;                       // DECIMAL as string
+  bool order_book = 4;                    // true = fees for an order-book order (not an RFQ)
 }
 
 message EstimateSettlementFeesResponse {

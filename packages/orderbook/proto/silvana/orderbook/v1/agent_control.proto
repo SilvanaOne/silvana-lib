@@ -172,7 +172,7 @@ message ControlHead {
 message ControlLogEntry {
   uint64 seq = 1;
   bytes canonical = 2;   // silvana.agent.control.v1
-  bytes signature = 3;   // 64-byte Ed25519 by the agent key
+  bytes signature = 3;   // agent key signature: 64-byte Ed25519 or DER ECDSA P-384
   string entry_hash = 4;
 }
 
@@ -234,8 +234,8 @@ message ControllerView {
 }
 
 message ControlReceipt {
-  bytes canonical = 1;   // silvana.agent.receipt.v1, or v2 for an executed swap
-  bytes signature = 2;   // 64-byte Ed25519 by the agent key
+  bytes canonical = 1;   // silvana.agent.receipt.v1, or v2 for an executed swap, v3 for an executed USDCx burn
+  bytes signature = 2;   // agent key signature: 64-byte Ed25519 or DER ECDSA P-384
   ControlReceiptOutcome outcome = 3;
   optional string update_id = 4;
   optional uint32 refusal_code = 5;
@@ -572,8 +572,8 @@ message GetPolicyResponse {
 }
 
 message PostReceiptRequest {
-  bytes receipt = 1;     // silvana.agent.receipt.v1, or v2 for an executed swap
-  bytes signature = 2;   // 64-byte Ed25519 by the agent key
+  bytes receipt = 1;     // silvana.agent.receipt.v1, or v2 for an executed swap, v3 for an executed USDCx burn
+  bytes signature = 2;   // agent key signature: 64-byte Ed25519 or DER ECDSA P-384
 }
 
 message PostReceiptResponse {
@@ -585,7 +585,7 @@ message PostReceiptResponse {
 message AckPolicyRequest {
   string policy_hash = 1;
   bytes receipt = 2;     // silvana.agent.receipt.v1
-  bytes signature = 3;   // 64-byte Ed25519 by the agent key
+  bytes signature = 3;   // agent key signature: 64-byte Ed25519 or DER ECDSA P-384
 }
 
 message AckPolicyResponse {

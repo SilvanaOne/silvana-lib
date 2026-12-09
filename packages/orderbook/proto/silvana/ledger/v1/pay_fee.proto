@@ -24,9 +24,8 @@ option go_package = "github.com/SilvanaOne/canton-agent/proto;ledger";
 // Two-signature model (mirrors PrepareTransactionResponse / ExecuteTransactionRequest):
 //   - response_signature / request_signature: covers the full canonical
 //     payload (proposal_id, fee_type, fees_json).
-//   - fees_signature / fees_authorization: separate Ed25519 over
-//     canonical_fees_authorization(fees_json) only. Out-of-band so any
-//     future Canton-payload signature stays untouched.
+//   - fees_signature (server, Ed25519) / fees_authorization (agent, Ed25519 or P-384):
+//     separate, over canonical_pay_fee_authorization(...); out-of-band from the payload.
 // ============================================================================
 
 message PreparePayFeeRequest {

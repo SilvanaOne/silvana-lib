@@ -23,7 +23,7 @@ export const file_silvana_rfqv2_v1_atomic_ledger: GenFile = /*@__PURE__*/
  */
 export type AtomicMessageSignature = Message<"silvana.rfqv2.v1.AtomicMessageSignature"> & {
   /**
-   * base64 Ed25519 signature over SHA-256(canonical)
+   * base64 64-byte Ed25519 or DER ECDSA P-384 signature over SHA-256(canonical)
    *
    * @generated from field: string signature = 1;
    */
@@ -37,7 +37,7 @@ export type AtomicMessageSignature = Message<"silvana.rfqv2.v1.AtomicMessageSign
   publicKey: string;
 
   /**
-   * "ed25519-sha256-v1"
+   * "ed25519-sha256-v1" or "ecdsa-p384-sha256-v1"
    *
    * @generated from field: string signing_scheme = 3;
    */
@@ -532,7 +532,7 @@ export type ExecuteAtomicTransactionRequest = Message<"silvana.rfqv2.v1.ExecuteA
   transactionId: string;
 
   /**
-   * base64 ed25519 over the Canton multihash
+   * base64 64-byte Ed25519 or DER ECDSA P-384 signature over the Canton multihash
    *
    * @generated from field: string signature = 2;
    */

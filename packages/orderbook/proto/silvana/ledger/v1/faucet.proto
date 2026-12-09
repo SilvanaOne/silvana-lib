@@ -23,7 +23,7 @@ message FaucetRequest {
   string amount = 4;           // Requested amount (empty = use default from configuration.toml)
   bool dry_run = 5;            // If true, validate ticket and return approval info without executing
 
-  // Message-level signature from cloud agent (Ed25519 over canonical request payload)
+  // Message-level signature from cloud agent (Ed25519 or ECDSA P-384 over canonical request payload)
   MessageSignature request_signature = 30;
 }
 

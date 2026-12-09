@@ -4,7 +4,7 @@
 
 import type { GenEnum, GenFile, GenMessage } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc } from "@bufbuild/protobuf/codegenv2";
-import type { MessageSignature } from "./common_pb.js";
+import type { MessageSignature, PartyKeySpec } from "./common_pb.js";
 import { file_silvana_ledger_v1_common } from "./common_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file silvana/ledger/v1/onboarding.proto.
  */
 export const file_silvana_ledger_v1_onboarding: GenFile = /*@__PURE__*/
-  fileDesc("CiJzaWx2YW5hL2xlZGdlci92MS9vbmJvYXJkaW5nLnByb3RvEhFzaWx2YW5hLmxlZGdlci52MSIXChVHZXRBZ2VudENvbmZpZ1JlcXVlc3QiOQoWR2V0QWdlbnRDb25maWdSZXNwb25zZRILCgNlbnYYASABKAkSEgoKYWdlbnRfdG9tbBgCIAEoCSLaAQoUUmVnaXN0ZXJBZ2VudFJlcXVlc3QSEgoKcHVibGljX2tleRgBIAEoCRIYCgtpbnZpdGVfY29kZRgCIAEoCUgAiAEBEhIKBWVtYWlsGAMgASgJSAGIAQESFwoKYWdlbnRfbmFtZRgEIAEoCUgCiAEBEj4KEXJlcXVlc3Rfc2lnbmF0dXJlGB4gASgLMiMuc2lsdmFuYS5sZWRnZXIudjEuTWVzc2FnZVNpZ25hdHVyZUIOCgxfaW52aXRlX2NvZGVCCAoGX2VtYWlsQg0KC19hZ2VudF9uYW1lIocBChVSZWdpc3RlckFnZW50UmVzcG9uc2USDwoHc3VjY2VzcxgBIAEoCBIPCgdtZXNzYWdlGAIgASgJEhcKD3dhaXRpbmdfbGlzdF9pZBgDIAEoBBIzCgZzdGF0dXMYBCABKA4yIy5zaWx2YW5hLmxlZGdlci52MS5PbmJvYXJkaW5nU3RhdHVzInAKGkdldE9uYm9hcmRpbmdTdGF0dXNSZXF1ZXN0EhIKCnB1YmxpY19rZXkYASABKAkSPgoRcmVxdWVzdF9zaWduYXR1cmUYHiABKAsyIy5zaWx2YW5hLmxlZGdlci52MS5NZXNzYWdlU2lnbmF0dXJlIuMBChtHZXRPbmJvYXJkaW5nU3RhdHVzUmVzcG9uc2USMwoGc3RhdHVzGAEgASgOMiMuc2lsdmFuYS5sZWRnZXIudjEuT25ib2FyZGluZ1N0YXR1cxIVCghwYXJ0eV9pZBgCIAEoCUgAiAEBEhYKCW11bHRpaGFzaBgDIAEoCUgBiAEBEhoKDWVycm9yX21lc3NhZ2UYBCABKAlIAogBARIXCg93YWl0aW5nX2xpc3RfaWQYBSABKARCCwoJX3BhcnR5X2lkQgwKCl9tdWx0aWhhc2hCEAoOX2Vycm9yX21lc3NhZ2UikwEKIFN1Ym1pdE9uYm9hcmRpbmdTaWduYXR1cmVSZXF1ZXN0EhIKCnB1YmxpY19rZXkYASABKAkSGwoTbXVsdGloYXNoX3NpZ25hdHVyZRgCIAEoCRI+ChFyZXF1ZXN0X3NpZ25hdHVyZRgeIAEoCzIjLnNpbHZhbmEubGVkZ2VyLnYxLk1lc3NhZ2VTaWduYXR1cmUiegohU3VibWl0T25ib2FyZGluZ1NpZ25hdHVyZVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIzCgZzdGF0dXMYAyABKA4yIy5zaWx2YW5hLmxlZGdlci52MS5PbmJvYXJkaW5nU3RhdHVzKskBChBPbmJvYXJkaW5nU3RhdHVzEiEKHU9OQk9BUkRJTkdfU1RBVFVTX1VOU1BFQ0lGSUVEEAASHwobT05CT0FSRElOR19TVEFUVVNfUkVRVUVTVEVEEAESKAokT05CT0FSRElOR19TVEFUVVNfU0lHTkFUVVJFX1JFUVVJUkVEEAISJgoiT05CT0FSRElOR19TVEFUVVNfVE9QT0xPR1lfQ1JFQVRFRBADEh8KG09OQk9BUkRJTkdfU1RBVFVTX09OQk9BUkRFRBAEQjFaL2dpdGh1Yi5jb20vU2lsdmFuYU9uZS9jYW50b24tYWdlbnQvcHJvdG87bGVkZ2VyYgZwcm90bzM", [file_silvana_ledger_v1_common]);
+  fileDesc("CiJzaWx2YW5hL2xlZGdlci92MS9vbmJvYXJkaW5nLnByb3RvEhFzaWx2YW5hLmxlZGdlci52MSIXChVHZXRBZ2VudENvbmZpZ1JlcXVlc3QifQoWR2V0QWdlbnRDb25maWdSZXNwb25zZRILCgNlbnYYASABKAkSEgoKYWdlbnRfdG9tbBgCIAEoCRJCChlzdXBwb3J0ZWRfcGFydHlfa2V5X3NwZWNzGAMgAygOMh8uc2lsdmFuYS5sZWRnZXIudjEuUGFydHlLZXlTcGVjIo0CChRSZWdpc3RlckFnZW50UmVxdWVzdBISCgpwdWJsaWNfa2V5GAEgASgJEhgKC2ludml0ZV9jb2RlGAIgASgJSACIAQESEgoFZW1haWwYAyABKAlIAYgBARIXCgphZ2VudF9uYW1lGAQgASgJSAKIAQESMQoIa2V5X3NwZWMYBSABKA4yHy5zaWx2YW5hLmxlZGdlci52MS5QYXJ0eUtleVNwZWMSPgoRcmVxdWVzdF9zaWduYXR1cmUYHiABKAsyIy5zaWx2YW5hLmxlZGdlci52MS5NZXNzYWdlU2lnbmF0dXJlQg4KDF9pbnZpdGVfY29kZUIICgZfZW1haWxCDQoLX2FnZW50X25hbWUihwEKFVJlZ2lzdGVyQWdlbnRSZXNwb25zZRIPCgdzdWNjZXNzGAEgASgIEg8KB21lc3NhZ2UYAiABKAkSFwoPd2FpdGluZ19saXN0X2lkGAMgASgEEjMKBnN0YXR1cxgEIAEoDjIjLnNpbHZhbmEubGVkZ2VyLnYxLk9uYm9hcmRpbmdTdGF0dXMicAoaR2V0T25ib2FyZGluZ1N0YXR1c1JlcXVlc3QSEgoKcHVibGljX2tleRgBIAEoCRI+ChFyZXF1ZXN0X3NpZ25hdHVyZRgeIAEoCzIjLnNpbHZhbmEubGVkZ2VyLnYxLk1lc3NhZ2VTaWduYXR1cmUitQIKG0dldE9uYm9hcmRpbmdTdGF0dXNSZXNwb25zZRIzCgZzdGF0dXMYASABKA4yIy5zaWx2YW5hLmxlZGdlci52MS5PbmJvYXJkaW5nU3RhdHVzEhUKCHBhcnR5X2lkGAIgASgJSACIAQESFgoJbXVsdGloYXNoGAMgASgJSAGIAQESGgoNZXJyb3JfbWVzc2FnZRgEIAEoCUgCiAEBEhcKD3dhaXRpbmdfbGlzdF9pZBgFIAEoBBIxCghrZXlfc3BlYxgGIAEoDjIfLnNpbHZhbmEubGVkZ2VyLnYxLlBhcnR5S2V5U3BlYxIdChV0b3BvbG9neV90cmFuc2FjdGlvbnMYByADKAxCCwoJX3BhcnR5X2lkQgwKCl9tdWx0aWhhc2hCEAoOX2Vycm9yX21lc3NhZ2UikwEKIFN1Ym1pdE9uYm9hcmRpbmdTaWduYXR1cmVSZXF1ZXN0EhIKCnB1YmxpY19rZXkYASABKAkSGwoTbXVsdGloYXNoX3NpZ25hdHVyZRgCIAEoCRI+ChFyZXF1ZXN0X3NpZ25hdHVyZRgeIAEoCzIjLnNpbHZhbmEubGVkZ2VyLnYxLk1lc3NhZ2VTaWduYXR1cmUiegohU3VibWl0T25ib2FyZGluZ1NpZ25hdHVyZVJlc3BvbnNlEg8KB3N1Y2Nlc3MYASABKAgSDwoHbWVzc2FnZRgCIAEoCRIzCgZzdGF0dXMYAyABKA4yIy5zaWx2YW5hLmxlZGdlci52MS5PbmJvYXJkaW5nU3RhdHVzKugBChBPbmJvYXJkaW5nU3RhdHVzEiEKHU9OQk9BUkRJTkdfU1RBVFVTX1VOU1BFQ0lGSUVEEAASHwobT05CT0FSRElOR19TVEFUVVNfUkVRVUVTVEVEEAESKAokT05CT0FSRElOR19TVEFUVVNfU0lHTkFUVVJFX1JFUVVJUkVEEAISJgoiT05CT0FSRElOR19TVEFUVVNfVE9QT0xPR1lfQ1JFQVRFRBADEh8KG09OQk9BUkRJTkdfU1RBVFVTX09OQk9BUkRFRBAEEh0KGU9OQk9BUkRJTkdfU1RBVFVTX1JFRlVTRUQQBUIxWi9naXRodWIuY29tL1NpbHZhbmFPbmUvY2FudG9uLWFnZW50L3Byb3RvO2xlZGdlcmIGcHJvdG8z", [file_silvana_ledger_v1_common]);
 
 /**
  * @generated from message silvana.ledger.v1.GetAgentConfigRequest
@@ -44,6 +44,13 @@ export type GetAgentConfigResponse = Message<"silvana.ledger.v1.GetAgentConfigRe
    * @generated from field: string agent_toml = 2;
    */
   agentToml: string;
+
+  /**
+   * Key specs accepted end-to-end
+   *
+   * @generated from field: repeated silvana.ledger.v1.PartyKeySpec supported_party_key_specs = 3;
+   */
+  supportedPartyKeySpecs: PartyKeySpec[];
 };
 
 /**
@@ -58,7 +65,7 @@ export const GetAgentConfigResponseSchema: GenMessage<GetAgentConfigResponse> = 
  */
 export type RegisterAgentRequest = Message<"silvana.ledger.v1.RegisterAgentRequest"> & {
   /**
-   * Base58 Ed25519 public key (agent identity)
+   * Base58 public key (32B Ed25519 or 120B P-384 DER SPKI)
    *
    * @generated from field: string public_key = 1;
    */
@@ -80,7 +87,14 @@ export type RegisterAgentRequest = Message<"silvana.ledger.v1.RegisterAgentReque
   agentName?: string | undefined;
 
   /**
-   * Ed25519 message-level signature proving ownership of public_key
+   * Optional; UNSPECIFIED infers from public_key length
+   *
+   * @generated from field: silvana.ledger.v1.PartyKeySpec key_spec = 5;
+   */
+  keySpec: PartyKeySpec;
+
+  /**
+   * Message-level signature proving ownership of public_key
    *
    * @generated from field: silvana.ledger.v1.MessageSignature request_signature = 30;
    */
@@ -131,14 +145,14 @@ export const RegisterAgentResponseSchema: GenMessage<RegisterAgentResponse> = /*
  */
 export type GetOnboardingStatusRequest = Message<"silvana.ledger.v1.GetOnboardingStatusRequest"> & {
   /**
-   * Base58 Ed25519 public key
+   * Base58 public key (32B Ed25519 or 120B P-384 DER SPKI)
    *
    * @generated from field: string public_key = 1;
    */
   publicKey: string;
 
   /**
-   * Ed25519 message-level signature proving ownership of public_key
+   * Message-level signature proving ownership of public_key
    *
    * @generated from field: silvana.ledger.v1.MessageSignature request_signature = 30;
    */
@@ -184,6 +198,20 @@ export type GetOnboardingStatusResponse = Message<"silvana.ledger.v1.GetOnboardi
    * @generated from field: uint64 waiting_list_id = 5;
    */
   waitingListId: bigint;
+
+  /**
+   * Key specification of the registered agent
+   *
+   * @generated from field: silvana.ledger.v1.PartyKeySpec key_spec = 6;
+   */
+  keySpec: PartyKeySpec;
+
+  /**
+   * Serialized Canton topology transactions (when SIGNATURE_REQUIRED)
+   *
+   * @generated from field: repeated bytes topology_transactions = 7;
+   */
+  topologyTransactions: Uint8Array[];
 };
 
 /**
@@ -198,21 +226,21 @@ export const GetOnboardingStatusResponseSchema: GenMessage<GetOnboardingStatusRe
  */
 export type SubmitOnboardingSignatureRequest = Message<"silvana.ledger.v1.SubmitOnboardingSignatureRequest"> & {
   /**
-   * Base58 Ed25519 public key
+   * Base58 public key (32B Ed25519 or 120B P-384 DER SPKI)
    *
    * @generated from field: string public_key = 1;
    */
   publicKey: string;
 
   /**
-   * Base64 Ed25519 signature of the multihash
+   * Base64 signature of the multihash (64B Ed25519 or ASN.1 DER P-384)
    *
    * @generated from field: string multihash_signature = 2;
    */
   multihashSignature: string;
 
   /**
-   * Ed25519 message-level signature proving ownership of public_key
+   * Message-level signature proving ownership of public_key
    *
    * @generated from field: silvana.ledger.v1.MessageSignature request_signature = 30;
    */
@@ -293,6 +321,13 @@ export enum OnboardingStatus {
    * @generated from enum value: ONBOARDING_STATUS_ONBOARDED = 4;
    */
   ONBOARDED = 4,
+
+  /**
+   * Terminal refusal; see error_message
+   *
+   * @generated from enum value: ONBOARDING_STATUS_REFUSED = 5;
+   */
+  REFUSED = 5,
 }
 
 /**

@@ -64,18 +64,18 @@ service DAppProviderService {
   // Get unlocked amulet contracts with amounts (lightweight ACS query for payment scheduling)
   rpc GetAmulets(GetAmuletsRequest) returns (GetAmuletsResponse);
 
-  // === Onboarding RPCs (Ed25519 message signing, no JWT required) ===
+  // === Onboarding RPCs (Ed25519 or ECDSA P-384 message signing, no JWT required) ===
 
   // Get agent configuration template (unauthenticated)
   rpc GetAgentConfig(GetAgentConfigRequest) returns (GetAgentConfigResponse);
 
-  // Register agent on waiting list (signed by agent's Ed25519 key)
+  // Register agent on waiting list (signed by the agent key)
   rpc RegisterAgent(RegisterAgentRequest) returns (RegisterAgentResponse);
 
-  // Poll onboarding status (signed by agent's Ed25519 key)
+  // Poll onboarding status (signed by the agent key)
   rpc GetOnboardingStatus(GetOnboardingStatusRequest) returns (GetOnboardingStatusResponse);
 
-  // Submit multihash signature (signed by agent's Ed25519 key)
+  // Submit multihash signature (signed by the agent key)
   rpc SubmitOnboardingSignature(SubmitOnboardingSignatureRequest) returns (SubmitOnboardingSignatureResponse);
 
   // === Two-Phase Transaction RPCs ===
