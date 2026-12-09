@@ -242,7 +242,7 @@ export class LedgerClient {
   }
 
   /**
-   * Register agent on waiting list (signed by agent's Ed25519 key)
+   * Register agent on waiting list (signed by agent's party key: P-384 or Ed25519)
    */
   async registerAgent(params: RegisterAgentRequest): Promise<RegisterAgentResponse> {
     return await this.wrapCall(async () => {
@@ -252,7 +252,7 @@ export class LedgerClient {
   }
 
   /**
-   * Poll onboarding status (signed by agent's Ed25519 key)
+   * Poll onboarding status (signed by agent's party key: P-384 or Ed25519)
    */
   async getOnboardingStatus(params: GetOnboardingStatusRequest): Promise<GetOnboardingStatusResponse> {
     return await this.wrapCall(async () => {
@@ -262,7 +262,7 @@ export class LedgerClient {
   }
 
   /**
-   * Submit multihash signature (signed by agent's Ed25519 key)
+   * Submit multihash signature (signed by agent's party key: P-384 or Ed25519)
    */
   async submitOnboardingSignature(params: SubmitOnboardingSignatureRequest): Promise<SubmitOnboardingSignatureResponse> {
     return await this.wrapCall(async () => {
@@ -304,7 +304,7 @@ export class LedgerClient {
   async prepareCancelDvpProposal(params: {
     /** Contract ID of the expired DvpProposal to archive. */
     dvpProposalCid: string;
-    /** Optional cloud-agent Ed25519 message signature over the canonical request. */
+    /** Optional cloud-agent message signature (P-384 or Ed25519) over the canonical request. */
     requestSignature?: MessageSignature;
   }): Promise<PrepareTransactionResponse> {
     return await this.wrapCall(async () => {
@@ -331,7 +331,7 @@ export class LedgerClient {
     dvpProposalCid: string;
     /** Human-readable rejection reason (recorded on the RejectedDvpProposal). */
     reason: string;
-    /** Optional cloud-agent Ed25519 message signature over the canonical request. */
+    /** Optional cloud-agent message signature (P-384 or Ed25519) over the canonical request. */
     requestSignature?: MessageSignature;
   }): Promise<PrepareTransactionResponse> {
     return await this.wrapCall(async () => {

@@ -9,10 +9,8 @@ option go_package = "github.com/SilvanaOne/canton-agent/proto;ledger";
 // ============================================================================
 // Onboarding Messages
 //
-// Cloud agent self-service onboarding flow. RPCs use Ed25519 message-level
-// signing (same MessageSignature scheme as two-phase transactions) to prove
-// the caller owns the private key matching the public_key in the request.
-// No JWT required — identity is the Ed25519 public key.
+// Cloud agent self-service onboarding: a MessageSignature (Ed25519 or ECDSA P-384) proves the
+// caller owns the private key of public_key. No JWT required — identity is the agent's public key.
 // ============================================================================
 
 // Onboarding status progression for cloud agent waiting list
@@ -22,6 +20,7 @@ enum OnboardingStatus {
   ONBOARDING_STATUS_SIGNATURE_REQUIRED = 2;   // Backend created multihash; agent must sign
   ONBOARDING_STATUS_TOPOLOGY_CREATED = 3;     // Backend created topology tx; agent can complete onboarding
   ONBOARDING_STATUS_ONBOARDED = 4;            // Agent completed ledger onboarding
+  ONBOARDING_STATUS_REFUSED = 5;              // Terminal refusal; see error_message
 }
 
 // --- GetAgentConfig (unauthenticated — returns env template for new agents) ---
@@ -31,17 +30,19 @@ message GetAgentConfigRequest {}
 message GetAgentConfigResponse {
   string env = 1;          // Full .env.agent content (raw text, all KEY=VALUE pairs)
   string agent_toml = 2;   // Full agent.toml content (raw text, if available)
+  repeated PartyKeySpec supported_party_key_specs = 3; // Key specs accepted end-to-end
 }
 
 // --- RegisterAgent (signed — proves key ownership before insert) ---
 
 message RegisterAgentRequest {
-  string public_key = 1;                       // Base58 Ed25519 public key (agent identity)
+  string public_key = 1;                       // Base58 public key (32B Ed25519 or 120B P-384 DER SPKI)
   optional string invite_code = 2;
   optional string email = 3;
   optional string agent_name = 4;
+  PartyKeySpec key_spec = 5;                   // Optional; UNSPECIFIED infers from public_key length
 
-  // Ed25519 message-level signature proving ownership of public_key
+  // Message-level signature proving ownership of public_key
   MessageSignature request_signature = 30;
 }
 
@@ -55,9 +56,9 @@ message RegisterAgentResponse {
 // --- GetOnboardingStatus (signed — proves key ownership before read) ---
 
 message GetOnboardingStatusRequest {
-  string public_key = 1;                       // Base58 Ed25519 public key
+  string public_key = 1;                       // Base58 public key (32B Ed25519 or 120B P-384 DER SPKI)
 
-  // Ed25519 message-level signature proving ownership of public_key
+  // Message-level signature proving ownership of public_key
   MessageSignature request_signature = 30;
 }
 
@@ -67,15 +68,17 @@ message GetOnboardingStatusResponse {
   optional string multihash = 3;              // Base64 multihash (set when SIGNATURE_REQUIRED)
   optional string error_message = 4;
   uint64 waiting_list_id = 5;
+  PartyKeySpec key_spec = 6;                  // Key specification of the registered agent
+  repeated bytes topology_transactions = 7;   // Serialized Canton topology transactions (when SIGNATURE_REQUIRED)
 }
 
 // --- SubmitOnboardingSignature (signed — proves key ownership + multihash signature) ---
 
 message SubmitOnboardingSignatureRequest {
-  string public_key = 1;                       // Base58 Ed25519 public key
-  string multihash_signature = 2;              // Base64 Ed25519 signature of the multihash
+  string public_key = 1;                       // Base58 public key (32B Ed25519 or 120B P-384 DER SPKI)
+  string multihash_signature = 2;              // Base64 signature of the multihash (64B Ed25519 or ASN.1 DER P-384)
 
-  // Ed25519 message-level signature proving ownership of public_key
+  // Message-level signature proving ownership of public_key
   MessageSignature request_signature = 30;
 }
 

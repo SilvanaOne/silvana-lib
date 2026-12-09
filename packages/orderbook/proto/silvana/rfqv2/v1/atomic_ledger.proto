@@ -18,9 +18,9 @@ option go_package = "github.com/SilvanaOne/canton-agent/proto;rfqv2";
 
 // Field-name twin of silvana.ledger.v1.MessageSignature.
 message AtomicMessageSignature {
-  string signature = 1;       // base64 Ed25519 signature over SHA-256(canonical)
+  string signature = 1;       // base64 64-byte Ed25519 or DER ECDSA P-384 signature over SHA-256(canonical)
   string public_key = 2;      // base64url public key
-  string signing_scheme = 3;  // "ed25519-sha256-v1"
+  string signing_scheme = 3;  // "ed25519-sha256-v1" or "ecdsa-p384-sha256-v1"
 }
 
 // Field-for-field twin of silvana.ledger.v1.Fee — the OFF-CHAIN schedule
@@ -160,7 +160,7 @@ message PrepareAtomicTransactionResponse {
 
 message ExecuteAtomicTransactionRequest {
   string transaction_id = 1;
-  string signature = 2;                   // base64 ed25519 over the Canton multihash
+  string signature = 2;                   // base64 64-byte Ed25519 or DER ECDSA P-384 signature over the Canton multihash
   string fees_json = 3;                   // echoed verbatim from prepare
   AtomicMessageSignature request_signature = 30;
   AtomicMessageSignature fees_authorization = 31;

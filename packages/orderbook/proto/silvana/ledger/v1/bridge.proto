@@ -72,6 +72,7 @@ message BridgeResponse {
     silvana.rfqv2.v1.GetAtomicContractsResponse get_atomic_contracts = 32;
     silvana.rfqv2.v1.GetUtilityTransferRuleResponse get_utility_transfer_rule = 33;
     GetPartyHoldingsResponse     get_party_holdings = 34;
+    GetUsdcxPackageSupportResponse get_usdcx_package_support = 35;
   }
 }
 
@@ -123,6 +124,7 @@ message BridgeRequest {
     silvana.rfqv2.v1.GetAtomicContractsRequest get_atomic_contracts = 31;
     silvana.rfqv2.v1.GetUtilityTransferRuleRequest get_utility_transfer_rule = 32;
     GetPartyHoldingsRequest      get_party_holdings = 33;
+    GetUsdcxPackageSupportRequest get_usdcx_package_support = 34;
   }
 }
 
@@ -149,4 +151,35 @@ message GetPartyHoldingsResponse {
   repeated TokenBalance totals = 3;
   bool truncated = 4;
   uint32 contract_count = 5;
+}
+
+// Whether the USDCx bridge packages resolve for one party together with
+// Digital Asset's bridge parties; sent over the bridge only.
+message GetUsdcxPackageSupportRequest {
+  string party_id = 1;
+}
+
+enum UsdcxPackageSupportOutcome {
+  USDCX_PACKAGE_SUPPORT_OUTCOME_UNSPECIFIED = 0;
+  USDCX_PACKAGE_SUPPORT_OUTCOME_AVAILABLE = 1;            // every package resolves, the bridge to a supported version
+  USDCX_PACKAGE_SUPPORT_OUTCOME_NOT_VETTED = 2;           // no version is vetted for all the parties
+  USDCX_PACKAGE_SUPPORT_OUTCOME_UNKNOWN_PARTY = 3;        // the party is not on the synchronizer
+  USDCX_PACKAGE_SUPPORT_OUTCOME_UNSUPPORTED_VERSION = 4;  // the bridge resolves to a version not supported here
+  USDCX_PACKAGE_SUPPORT_OUTCOME_UNAVAILABLE = 5;          // the check could not be completed
+}
+
+// The package the participant would select for one package name.
+message UsdcxPackagePreference {
+  string package_name = 1;
+  bool found = 2;
+  string package_version = 3;  // empty when not found
+  string package_id = 4;       // empty when not found
+}
+
+message GetUsdcxPackageSupportResponse {
+  string party_id = 1;
+  string network = 2;  // "mainnet" or "testnet"
+  string synchronizer_id = 3;
+  UsdcxPackageSupportOutcome outcome = 4;
+  repeated UsdcxPackagePreference packages = 5;
 }

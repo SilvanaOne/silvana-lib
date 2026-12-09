@@ -126,7 +126,7 @@ const stream = client.settlementStream(messages);
 
 ### LedgerClient
 
-Two-phase transaction signing, balance/contract queries, and cloud agent onboarding. JWT authentication for most RPCs; onboarding RPCs use message-level Ed25519 signing.
+Two-phase transaction signing, balance/contract queries, and cloud agent onboarding. JWT authentication for most RPCs; onboarding RPCs use message-level P-384 or Ed25519 signing.
 
 ```typescript
 import { LedgerClient } from "@silvana-one/orderbook";
@@ -195,7 +195,7 @@ All ledger-mutating operations use a two-phase signing protocol via `LedgerClien
 1. Call `prepareTransaction` with an operation type and parameters
 2. Server returns the full `prepared_transaction` bytes and a hash
 3. Verify the transaction matches the requested operation (correct template, parties, amounts)
-4. Sign the hash locally with Ed25519 private key
+4. Sign the hash locally with the agent's private key (NIST P-384 or Ed25519)
 5. Call `executeTransaction` with the signature
 6. Server submits the signed transaction to the Canton ledger
 
@@ -255,8 +255,8 @@ Operation types:
 
 ### Authentication
 
-- **JWT** — Self-describing Ed25519 JWT (RFC 8037) with automatic refresh. Used for Orderbook, Pricing, and Settlement RPCs. The token embeds the Ed25519 public key; the server verifies it matches the registered party.
-- **Message signing** — Per-request Ed25519 signature on the canonical request payload, used for Ledger two-phase transactions. Server responses are also signed and should be verified using the ledger service public key.
+- **JWT** — Self-describing JWT (`ES384` for NIST P-384 per RFC 7518, or `EdDSA` for Ed25519 per RFC 8037) with automatic refresh. Used for Orderbook, Pricing, and Settlement RPCs. The token embeds the public key JWK; the server verifies it matches the registered party.
+- **Message signing** — Per-request signature (`ecdsa-p384-sha256-v1` or `ed25519-sha256-v1`) on the canonical request payload, used for Ledger two-phase transactions. Server responses are also signed and should be verified using the ledger service public key.
 
 ## Types
 

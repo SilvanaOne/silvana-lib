@@ -306,7 +306,7 @@ export class OrderbookClient {
     credentials?: any;
     requirements?: any;
     metadata?: any;
-    signature?: string;  // Base64-encoded Ed25519 signature for order authentication
+    signature?: string;  // Base64-encoded signature (P-384 DER or Ed25519) for order authentication
     nonce?: bigint;      // Unique nonce per trader for replay protection
     onlyLiquidityProviders?: boolean;  // If true (default server-side), only match connected LP counterparties
     liquidityProviderName?: string;    // If set, restrict matching to parties of this LP name

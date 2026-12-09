@@ -142,7 +142,7 @@ export const DAppProviderService: GenService<{
     output: typeof GetAgentConfigResponseSchema;
   },
   /**
-   * Register agent on waiting list (signed by agent's Ed25519 key)
+   * Register agent on waiting list (signed by the agent key)
    *
    * @generated from rpc silvana.ledger.v1.DAppProviderService.RegisterAgent
    */
@@ -152,7 +152,7 @@ export const DAppProviderService: GenService<{
     output: typeof RegisterAgentResponseSchema;
   },
   /**
-   * Poll onboarding status (signed by agent's Ed25519 key)
+   * Poll onboarding status (signed by the agent key)
    *
    * @generated from rpc silvana.ledger.v1.DAppProviderService.GetOnboardingStatus
    */
@@ -162,7 +162,7 @@ export const DAppProviderService: GenService<{
     output: typeof GetOnboardingStatusResponseSchema;
   },
   /**
-   * Submit multihash signature (signed by agent's Ed25519 key)
+   * Submit multihash signature (signed by the agent key)
    *
    * @generated from rpc silvana.ledger.v1.DAppProviderService.SubmitOnboardingSignature
    */

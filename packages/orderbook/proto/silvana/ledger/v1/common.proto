@@ -15,14 +15,24 @@ option go_package = "github.com/SilvanaOne/canton-agent/proto;ledger";
 // ============================================================================
 // Message-Level Signing
 //
-// Ed25519 signature over SHA-256(canonical_payload) for message integrity.
+// Signature over SHA-256(canonical_payload) for message integrity.
 // Cloud agent signs requests; dApp provider service signs responses.
 // ============================================================================
 
+enum PartyKeySpec {
+  PARTY_KEY_SPEC_UNSPECIFIED = 0;  // Legacy / infer from public_key length (32B Ed25519 or 120B P-384 SPKI)
+  PARTY_KEY_SPEC_ED25519 = 1;      // Curve25519 / Ed25519 (32-byte raw public key)
+  PARTY_KEY_SPEC_EC_P384 = 2;      // NIST P-384 / secp384r1 (120-byte DER X.509 SPKI public key)
+  // Reserved for ML-DSA-65; refused if sent.
+  reserved 3;
+  reserved "PARTY_KEY_SPEC_ML_DSA_65";
+}
+
 message MessageSignature {
-  string signature = 1;       // Base64 Ed25519 signature of SHA-256(canonical_payload)
-  string public_key = 2;      // Base64url Ed25519 public key (32 bytes)
-  string signing_scheme = 3;  // "ed25519-sha256-v1"
+  string signature = 1;       // Base64 signature (64B Ed25519 or ASN.1 DER P-384) of SHA-256(canonical_payload)
+  string public_key = 2;      // Base64url public key (32B Ed25519 or 120B P-384 DER SPKI)
+  // "ecdsa-p384-sha256-v1": ECDSA P-384 signature (SHA384withECDSA, DER) over SHA-256(canonical_payload).
+  string signing_scheme = 3;  // "ed25519-sha256-v1" or "ecdsa-p384-sha256-v1"
 }
 
 // ============================================================================

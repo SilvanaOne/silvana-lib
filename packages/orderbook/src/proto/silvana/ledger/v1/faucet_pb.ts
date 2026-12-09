@@ -54,7 +54,7 @@ export type FaucetRequest = Message<"silvana.ledger.v1.FaucetRequest"> & {
   dryRun: boolean;
 
   /**
-   * Message-level signature from cloud agent (Ed25519 over canonical request payload)
+   * Message-level signature from cloud agent (Ed25519 or ECDSA P-384 over canonical request payload)
    *
    * @generated from field: silvana.ledger.v1.MessageSignature request_signature = 30;
    */

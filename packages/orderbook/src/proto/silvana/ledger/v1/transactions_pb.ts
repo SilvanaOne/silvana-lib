@@ -207,7 +207,7 @@ export type PrepareTransactionRequest = Message<"silvana.ledger.v1.PrepareTransa
   } | { case: undefined; value?: undefined };
 
   /**
-   * Message-level signature from cloud agent (Ed25519 over canonical request payload)
+   * Message-level signature from cloud agent (Ed25519 or ECDSA P-384 over canonical request payload)
    *
    * @generated from field: silvana.ledger.v1.MessageSignature request_signature = 30;
    */
@@ -299,9 +299,8 @@ export type PrepareTransactionResponse = Message<"silvana.ledger.v1.PrepareTrans
   responseSignature?: MessageSignature | undefined;
 
   /**
-   * Separate Ed25519 signature from the dApp provider service over
-   * canonical_fees_authorization(fees_json). Out-of-band from the Canton
-   * payload signature to preserve Canton verifiability.
+   * Separate server Ed25519 signature over canonical_tx_fees_authorization(party_id,
+   * transaction_id, fees_json), out-of-band to preserve Canton verifiability.
    *
    * @generated from field: silvana.ledger.v1.MessageSignature fees_signature = 31;
    */
@@ -334,7 +333,7 @@ export type ExecuteTransactionRequest = Message<"silvana.ledger.v1.ExecuteTransa
   transactionId: string;
 
   /**
-   * Base64-encoded Ed25519 signature of the hash (Canton multihash; UNTOUCHED)
+   * Base64-encoded 64-byte Ed25519 or DER ECDSA P-384 signature of the hash (Canton multihash; UNTOUCHED)
    *
    * @generated from field: string signature = 2;
    */
@@ -357,9 +356,8 @@ export type ExecuteTransactionRequest = Message<"silvana.ledger.v1.ExecuteTransa
   requestSignature?: MessageSignature | undefined;
 
   /**
-   * Separate Ed25519 signature from cloud-agent over
-   * canonical_fees_authorization(fees_json). Authorizes the off-chain debit
-   * of the fees from the sender's prepaid traffic balance.
+   * Separate Ed25519 or ECDSA P-384 signature over canonical_tx_fees_authorization(party_id,
+   * transaction_id, fees_json), authorizing the off-chain prepaid traffic fee debit.
    *
    * @generated from field: silvana.ledger.v1.MessageSignature fees_authorization = 31;
    */
