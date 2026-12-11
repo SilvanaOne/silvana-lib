@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package silvana.ledger.v1;
 
+import "silvana/ledger/v1/common.proto";
 import "silvana/ledger/v1/queries.proto";
 import "silvana/ledger/v1/transactions.proto";
 import "silvana/ledger/v1/onboarding.proto";
@@ -87,7 +88,12 @@ message BridgeDownstream {
   oneof msg {
     BridgeAuthResult auth_result = 1;
     BridgeRequest request = 2;
+    BridgeRevokeSession revoke_session = 5;
   }
+}
+
+message BridgeRevokeSession {
+  string session_id = 1;
 }
 
 message BridgeAuthResult {
@@ -98,6 +104,8 @@ message BridgeAuthResult {
 message BridgeRequest {
   string request_id = 1;
   string authorization = 2;  // caller's original "Bearer <jwt>" header, passed through
+  optional bytes session_cert_canonical = 3;          // forwarded 1h ML-DSA-65 session cert canonical bytes (when auth uses `sid`)
+  optional MessageSignature session_party_signature = 4;  // party signature over `session_cert_canonical`
 
   oneof payload {
     GetActiveContractsRequest    get_active_contracts = 10;

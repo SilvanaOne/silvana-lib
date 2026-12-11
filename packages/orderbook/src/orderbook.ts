@@ -3,8 +3,9 @@ import type { Transport } from "@connectrpc/connect";
 import { create } from "@bufbuild/protobuf";
 import { TimestampSchema } from "@bufbuild/protobuf/wkt";
 
-// Export all types and schemas from the generated protobuf file
+// Export all types and schemas from the generated protobuf files
 export * from "./proto/silvana/orderbook/v1/orderbook_pb.js";
+export * from "./proto/silvana/orderbook/v1/agent_session_pb.js";
 
 import {
   OrderbookService,
