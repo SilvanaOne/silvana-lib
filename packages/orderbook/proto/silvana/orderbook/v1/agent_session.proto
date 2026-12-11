@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package silvana.orderbook.v1;
+
+option go_package = "github.com/SilvanaOne/canton-agent/proto;orderbook";
+
+// ============================================================================
+// AgentSessionService — 1-hour post-quantum (ML-DSA-65) delegated session keys
+//
+// Each agent generates an ephemeral in-memory ML-DSA-65 session keypair and
+// signs a canonical 1-hour session certificate (`scheme=silvana.agent-session.v1`)
+// with its party private key (Ed25519, P-384, or ML-DSA-65). Registering that
+// certificate here lets the agent sign RPC bearer JWTs, per-RPC request_signatures,
+// and CLOB order signatures locally with ML-DSA-65 (zero party-key / KMS calls),
+// while Canton transactions and off-chain fee debits remain directly party-signed.
+// ============================================================================
+
+service AgentSessionService {
+  // Register a party-signed 1-hour ML-DSA-65 session certificate. Idempotent
+  // for an already-registered, non-revoked session_id.
+  rpc OpenSession(OpenSessionRequest) returns (OpenSessionResponse);
+
+  // Immediately revoke an active session certificate (signed by the party key).
+  rpc RevokeSession(RevokeSessionRequest) returns (RevokeSessionResponse);
+}
+
+message AgentSessionCredential {
+  // Canonical UTF-8 bytes of the `scheme=silvana.agent-session.v1` certificate.
+  bytes cert_canonical = 1;
+  // Raw party signature bytes over SHA-256(cert_canonical) matching `signing_scheme`
+  // (64B Ed25519, ASN.1 DER ECDSA P-384, or 3309B pure FIPS-204 ML-DSA-65).
+  bytes party_signature = 2;
+  // Signing scheme identifier: `ed25519-sha256-v1`, `ecdsa-p384-sha256-v1`,
+  // or `ml-dsa-65-sha256-v1`.
+  string signing_scheme = 3;
+}
+
+message OpenSessionRequest {
+  AgentSessionCredential credential = 1;
+}
+
+message OpenSessionResponse {
+  // 43-character unpadded base64url SHA-256 of `cert_canonical`.
+  string session_id = 1;
+  // Certificate expiration timestamp (Unix seconds).
+  uint64 expires_at_unix = 2;
+}
+
+message RevokeSessionRequest {
+  // Session ID to revoke.
+  string session_id = 1;
+  // Party signature over SHA-256(canonical revoke payload).
+  bytes party_signature = 2;
+  // Signing scheme identifier (`ed25519-sha256-v1`, `ecdsa-p384-sha256-v1`,
+  // or `ml-dsa-65-sha256-v1`).
+  string signing_scheme = 3;
+  // Client timestamp in Unix milliseconds included in the canonical revoke payload.
+  uint64 timestamp_ms = 4;
+}
+
+message RevokeSessionResponse {
+  bool revoked = 1;
+}
