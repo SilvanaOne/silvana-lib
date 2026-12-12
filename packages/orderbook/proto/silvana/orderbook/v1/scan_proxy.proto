@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package silvana.orderbook.v1;
+
+option go_package = "github.com/SilvanaOne/canton-agent/proto;orderbook";
+
+// Authenticated read/query proxy to the Canton Scan API routed through
+// orderbook-rpc -> DAppBridgeService -> orderbook-ledger-service.
+// Eliminates direct Scan HTTP network dependencies from web/API frontends.
+service ScanProxyService {
+  rpc GetDsoInfo(GetScanDsoInfoRequest) returns (GetScanDsoInfoResponse);
+  rpc GetOpenMiningRound(GetOpenMiningRoundRequest) returns (GetOpenMiningRoundResponse);
+  rpc GetExternalPartyAmuletRules(GetExternalPartyAmuletRulesRequest)
+      returns (GetExternalPartyAmuletRulesResponse);
+  rpc GetTransferPreapproval(GetTransferPreapprovalRequest)
+      returns (GetTransferPreapprovalResponse);
+  rpc GetAmuletTransferFactory(GetAmuletTransferFactoryRequest)
+      returns (GetAmuletTransferFactoryResponse);
+}
+
+message ScanContractBlob {
+  string contract_id = 1;
+  string template_id = 2;
+  string created_event_blob = 3;
+}
+
+message ScanDisclosedContract {
+  string template_id = 1;
+  string contract_id = 2;
+  string created_event_blob = 3;
+  string synchronizer_id = 4;
+}
+
+message GetScanDsoInfoRequest {}
+
+message GetScanDsoInfoResponse {
+  string sv_user = 1;
+  string sv_party_id = 2;
+  string dso_party_id = 3;
+  uint64 voting_threshold = 4;
+  string amulet_price = 5;
+  uint64 latest_round_number = 6;
+  uint32 sv_node_states_count = 7;
+  ScanContractBlob latest_mining_round = 8;
+  string latest_mining_round_domain_id = 9;
+  ScanContractBlob amulet_rules = 10;
+  string amulet_rules_domain_id = 11;
+  ScanContractBlob dso_rules = 12;
+  string dso_rules_domain_id = 13;
+  bool stale = 14;
+}
+
+message GetOpenMiningRoundRequest {}
+
+message GetOpenMiningRoundResponse {
+  ScanContractBlob contract = 1;
+  string opens_at = 2;
+  uint64 round_number = 3;
+  bool stale = 4;
+}
+
+message GetExternalPartyAmuletRulesRequest {}
+
+message GetExternalPartyAmuletRulesResponse {
+  ScanContractBlob contract = 1;
+  bool stale = 2;
+}
+
+message GetTransferPreapprovalRequest {
+  string party_id = 1;
+}
+
+message GetTransferPreapprovalResponse {
+  bool found = 1;
+  ScanContractBlob contract = 2;
+  string receiver = 3;
+  string provider = 4;
+  string expires_at = 5;
+  bool stale = 6;
+}
+
+message GetAmuletTransferFactoryRequest {
+  string sender = 1;
+  string receiver = 2;
+  string amount = 3;
+  string instrument_admin = 4;
+  string instrument_id = 5;
+  repeated string input_holding_cids = 6;
+  string requested_at = 7;
+  string execute_before = 8;
+}
+
+message GetAmuletTransferFactoryResponse {
+  bool ok = 1;
+  string error_message = 2;
+  int32 upstream_status = 3;
+  string factory_id = 4;
+  string transfer_kind = 5;
+  string choice_context_data_json = 6;
+  repeated ScanDisclosedContract disclosed_contracts = 7;
+}

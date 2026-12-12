@@ -28,7 +28,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file silvana/ledger/v1/bridge.proto.
  */
 export const file_silvana_ledger_v1_bridge: GenFile = /*@__PURE__*/
-  fileDesc("Ch5zaWx2YW5hL2xlZGdlci92MS9icmlkZ2UucHJvdG8SEXNpbHZhbmEubGVkZ2VyLnYxIsABCg5CcmlkZ2VVcHN0cmVhbRItCgRhdXRoGAEgASgLMh0uc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlQXV0aEgAEjUKCHJlc3BvbnNlGAIgASgLMiEuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlUmVzcG9uc2VIABJBCgxhZ2VudF9jb25maWcYAyABKAsyKS5zaWx2YW5hLmxlZGdlci52MS5HZXRBZ2VudENvbmZpZ1Jlc3BvbnNlSABCBQoDbXNnIhkKCkJyaWRnZUF1dGgSCwoDand0GAEgASgJIu8PCg5CcmlkZ2VSZXNwb25zZRISCgpyZXF1ZXN0X2lkGAEgASgJEhcKD3N0cmVhbV9jb21wbGV0ZRgCIAEoCBJNChRnZXRfYWN0aXZlX2NvbnRyYWN0cxgKIAEoCzItLnNpbHZhbmEubGVkZ2VyLnYxLkdldEFjdGl2ZUNvbnRyYWN0c1Jlc3BvbnNlSAASPgoMZ2V0X2JhbGFuY2VzGAsgASgLMiYuc2lsdmFuYS5sZWRnZXIudjEuR2V0QmFsYW5jZXNSZXNwb25zZUgAEkYKEGdldF9wcmVhcHByb3ZhbHMYDCABKAsyKi5zaWx2YW5hLmxlZGdlci52MS5HZXRQcmVhcHByb3ZhbHNSZXNwb25zZUgAEj8KDWdldF9kc29fcmF0ZXMYDSABKAsyJi5zaWx2YW5hLmxlZGdlci52MS5HZXREc29SYXRlc1Jlc3BvbnNlSAASVQoYZ2V0X3NldHRsZW1lbnRfY29udHJhY3RzGA4gASgLMjEuc2lsdmFuYS5sZWRnZXIudjEuR2V0U2V0dGxlbWVudENvbnRyYWN0c1Jlc3BvbnNlSAASTAoTcHJlcGFyZV90cmFuc2FjdGlvbhgPIAEoCzItLnNpbHZhbmEubGVkZ2VyLnYxLlByZXBhcmVUcmFuc2FjdGlvblJlc3BvbnNlSAASTAoTZXhlY3V0ZV90cmFuc2FjdGlvbhgQIAEoCzItLnNpbHZhbmEubGVkZ2VyLnYxLkV4ZWN1dGVUcmFuc2FjdGlvblJlc3BvbnNlSAASRQoQZ2V0X3NlcnZpY2VfaW5mbxgRIAEoCzIpLnNpbHZhbmEubGVkZ2VyLnYxLkdldFNlcnZpY2VJbmZvUmVzcG9uc2VIABI8CgtnZXRfdXBkYXRlcxgSIAEoCzIlLnNpbHZhbmEubGVkZ2VyLnYxLkdldFVwZGF0ZXNSZXNwb25zZUgAEkEKDmdldF9sZWRnZXJfZW5kGBMgASgLMicuc2lsdmFuYS5sZWRnZXIudjEuR2V0TGVkZ2VyRW5kUmVzcG9uc2VIABIvCgVlcnJvchgUIAEoCzIeLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZUVycm9ySAASPAoLZ2V0X2FtdWxldHMYFSABKAsyJS5zaWx2YW5hLmxlZGdlci52MS5HZXRBbXVsZXRzUmVzcG9uc2VIABI7Cg5yZXF1ZXN0X2ZhdWNldBgWIAEoCzIhLnNpbHZhbmEubGVkZ2VyLnYxLkZhdWNldFJlc3BvbnNlSAASQgoOcmVnaXN0ZXJfYWdlbnQYFyABKAsyKC5zaWx2YW5hLmxlZGdlci52MS5SZWdpc3RlckFnZW50UmVzcG9uc2VIABJPChVnZXRfb25ib2FyZGluZ19zdGF0dXMYGCABKAsyLi5zaWx2YW5hLmxlZGdlci52MS5HZXRPbmJvYXJkaW5nU3RhdHVzUmVzcG9uc2VIABJbChtzdWJtaXRfb25ib2FyZGluZ19zaWduYXR1cmUYGSABKAsyNC5zaWx2YW5hLmxlZGdlci52MS5TdWJtaXRPbmJvYXJkaW5nU2lnbmF0dXJlUmVzcG9uc2VIABJTChdsaXN0X2ZhdWNldF9pbnN0cnVtZW50cxgaIAEoCzIwLnNpbHZhbmEubGVkZ2VyLnYxLkxpc3RGYXVjZXRJbnN0cnVtZW50c1Jlc3BvbnNlSAASQwoPcHJlcGFyZV9wYXlfZmVlGBsgASgLMiguc2lsdmFuYS5sZWRnZXIudjEuUHJlcGFyZVBheUZlZVJlc3BvbnNlSAASQwoPZXhlY3V0ZV9wYXlfZmVlGBwgASgLMiguc2lsdmFuYS5sZWRnZXIudjEuRXhlY3V0ZVBheUZlZVJlc3BvbnNlSAASWgobZ2V0X3ByZXBhaWRfdHJhZmZpY19iYWxhbmNlGB0gASgLMjMuc2lsdmFuYS5sZWRnZXIudjEuR2V0UHJlcGFpZFRyYWZmaWNCYWxhbmNlUmVzcG9uc2VIABJYChpwcmVwYXJlX2F0b21pY190cmFuc2FjdGlvbhgeIAEoCzIyLnNpbHZhbmEucmZxdjIudjEuUHJlcGFyZUF0b21pY1RyYW5zYWN0aW9uUmVzcG9uc2VIABJYChpleGVjdXRlX2F0b21pY190cmFuc2FjdGlvbhgfIAEoCzIyLnNpbHZhbmEucmZxdjIudjEuRXhlY3V0ZUF0b21pY1RyYW5zYWN0aW9uUmVzcG9uc2VIABJMChRnZXRfYXRvbWljX2NvbnRyYWN0cxggIAEoCzIsLnNpbHZhbmEucmZxdjIudjEuR2V0QXRvbWljQ29udHJhY3RzUmVzcG9uc2VIABJVChlnZXRfdXRpbGl0eV90cmFuc2Zlcl9ydWxlGCEgASgLMjAuc2lsdmFuYS5yZnF2Mi52MS5HZXRVdGlsaXR5VHJhbnNmZXJSdWxlUmVzcG9uc2VIABJJChJnZXRfcGFydHlfaG9sZGluZ3MYIiABKAsyKy5zaWx2YW5hLmxlZGdlci52MS5HZXRQYXJ0eUhvbGRpbmdzUmVzcG9uc2VIABJWChlnZXRfdXNkY3hfcGFja2FnZV9zdXBwb3J0GCMgASgLMjEuc2lsdmFuYS5sZWRnZXIudjEuR2V0VXNkY3hQYWNrYWdlU3VwcG9ydFJlc3BvbnNlSABCCAoGcmVzdWx0IiwKC0JyaWRnZUVycm9yEgwKBGNvZGUYASABKAUSDwoHbWVzc2FnZRgCIAEoCSLMAQoQQnJpZGdlRG93bnN0cmVhbRI6CgthdXRoX3Jlc3VsdBgBIAEoCzIjLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZUF1dGhSZXN1bHRIABIzCgdyZXF1ZXN0GAIgASgLMiAuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlUmVxdWVzdEgAEkAKDnJldm9rZV9zZXNzaW9uGAUgASgLMiYuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlUmV2b2tlU2Vzc2lvbkgAQgUKA21zZyIpChNCcmlkZ2VSZXZva2VTZXNzaW9uEhIKCnNlc3Npb25faWQYASABKAkiOgoQQnJpZGdlQXV0aFJlc3VsdBIPCgdzdWNjZXNzGAEgASgIEhUKDWVycm9yX21lc3NhZ2UYAiABKAkiyhAKDUJyaWRnZVJlcXVlc3QSEgoKcmVxdWVzdF9pZBgBIAEoCRIVCg1hdXRob3JpemF0aW9uGAIgASgJEiMKFnNlc3Npb25fY2VydF9jYW5vbmljYWwYAyABKAxIAYgBARJJChdzZXNzaW9uX3BhcnR5X3NpZ25hdHVyZRgEIAEoCzIjLnNpbHZhbmEubGVkZ2VyLnYxLk1lc3NhZ2VTaWduYXR1cmVIAogBARJMChRnZXRfYWN0aXZlX2NvbnRyYWN0cxgKIAEoCzIsLnNpbHZhbmEubGVkZ2VyLnYxLkdldEFjdGl2ZUNvbnRyYWN0c1JlcXVlc3RIABI9CgxnZXRfYmFsYW5jZXMYCyABKAsyJS5zaWx2YW5hLmxlZGdlci52MS5HZXRCYWxhbmNlc1JlcXVlc3RIABJFChBnZXRfcHJlYXBwcm92YWxzGAwgASgLMikuc2lsdmFuYS5sZWRnZXIudjEuR2V0UHJlYXBwcm92YWxzUmVxdWVzdEgAEj4KDWdldF9kc29fcmF0ZXMYDSABKAsyJS5zaWx2YW5hLmxlZGdlci52MS5HZXREc29SYXRlc1JlcXVlc3RIABJUChhnZXRfc2V0dGxlbWVudF9jb250cmFjdHMYDiABKAsyMC5zaWx2YW5hLmxlZGdlci52MS5HZXRTZXR0bGVtZW50Q29udHJhY3RzUmVxdWVzdEgAEksKE3ByZXBhcmVfdHJhbnNhY3Rpb24YDyABKAsyLC5zaWx2YW5hLmxlZGdlci52MS5QcmVwYXJlVHJhbnNhY3Rpb25SZXF1ZXN0SAASSwoTZXhlY3V0ZV90cmFuc2FjdGlvbhgQIAEoCzIsLnNpbHZhbmEubGVkZ2VyLnYxLkV4ZWN1dGVUcmFuc2FjdGlvblJlcXVlc3RIABJEChBnZXRfc2VydmljZV9pbmZvGBEgASgLMiguc2lsdmFuYS5sZWRnZXIudjEuR2V0U2VydmljZUluZm9SZXF1ZXN0SAASOwoLZ2V0X3VwZGF0ZXMYEiABKAsyJC5zaWx2YW5hLmxlZGdlci52MS5HZXRVcGRhdGVzUmVxdWVzdEgAEkAKDmdldF9sZWRnZXJfZW5kGBMgASgLMiYuc2lsdmFuYS5sZWRnZXIudjEuR2V0TGVkZ2VyRW5kUmVxdWVzdEgAEjsKC2dldF9hbXVsZXRzGBQgASgLMiQuc2lsdmFuYS5sZWRnZXIudjEuR2V0QW11bGV0c1JlcXVlc3RIABI6Cg5yZXF1ZXN0X2ZhdWNldBgVIAEoCzIgLnNpbHZhbmEubGVkZ2VyLnYxLkZhdWNldFJlcXVlc3RIABJBCg5yZWdpc3Rlcl9hZ2VudBgWIAEoCzInLnNpbHZhbmEubGVkZ2VyLnYxLlJlZ2lzdGVyQWdlbnRSZXF1ZXN0SAASTgoVZ2V0X29uYm9hcmRpbmdfc3RhdHVzGBcgASgLMi0uc2lsdmFuYS5sZWRnZXIudjEuR2V0T25ib2FyZGluZ1N0YXR1c1JlcXVlc3RIABJaChtzdWJtaXRfb25ib2FyZGluZ19zaWduYXR1cmUYGCABKAsyMy5zaWx2YW5hLmxlZGdlci52MS5TdWJtaXRPbmJvYXJkaW5nU2lnbmF0dXJlUmVxdWVzdEgAElIKF2xpc3RfZmF1Y2V0X2luc3RydW1lbnRzGBkgASgLMi8uc2lsdmFuYS5sZWRnZXIudjEuTGlzdEZhdWNldEluc3RydW1lbnRzUmVxdWVzdEgAEkIKD3ByZXBhcmVfcGF5X2ZlZRgaIAEoCzInLnNpbHZhbmEubGVkZ2VyLnYxLlByZXBhcmVQYXlGZWVSZXF1ZXN0SAASQgoPZXhlY3V0ZV9wYXlfZmVlGBsgASgLMicuc2lsdmFuYS5sZWRnZXIudjEuRXhlY3V0ZVBheUZlZVJlcXVlc3RIABJZChtnZXRfcHJlcGFpZF90cmFmZmljX2JhbGFuY2UYHCABKAsyMi5zaWx2YW5hLmxlZGdlci52MS5HZXRQcmVwYWlkVHJhZmZpY0JhbGFuY2VSZXF1ZXN0SAASVwoacHJlcGFyZV9hdG9taWNfdHJhbnNhY3Rpb24YHSABKAsyMS5zaWx2YW5hLnJmcXYyLnYxLlByZXBhcmVBdG9taWNUcmFuc2FjdGlvblJlcXVlc3RIABJXChpleGVjdXRlX2F0b21pY190cmFuc2FjdGlvbhgeIAEoCzIxLnNpbHZhbmEucmZxdjIudjEuRXhlY3V0ZUF0b21pY1RyYW5zYWN0aW9uUmVxdWVzdEgAEksKFGdldF9hdG9taWNfY29udHJhY3RzGB8gASgLMisuc2lsdmFuYS5yZnF2Mi52MS5HZXRBdG9taWNDb250cmFjdHNSZXF1ZXN0SAASVAoZZ2V0X3V0aWxpdHlfdHJhbnNmZXJfcnVsZRggIAEoCzIvLnNpbHZhbmEucmZxdjIudjEuR2V0VXRpbGl0eVRyYW5zZmVyUnVsZVJlcXVlc3RIABJIChJnZXRfcGFydHlfaG9sZGluZ3MYISABKAsyKi5zaWx2YW5hLmxlZGdlci52MS5HZXRQYXJ0eUhvbGRpbmdzUmVxdWVzdEgAElUKGWdldF91c2RjeF9wYWNrYWdlX3N1cHBvcnQYIiABKAsyMC5zaWx2YW5hLmxlZGdlci52MS5HZXRVc2RjeFBhY2thZ2VTdXBwb3J0UmVxdWVzdEgAQgkKB3BheWxvYWRCGQoXX3Nlc3Npb25fY2VydF9jYW5vbmljYWxCGgoYX3Nlc3Npb25fcGFydHlfc2lnbmF0dXJlIkIKF0dldFBhcnR5SG9sZGluZ3NSZXF1ZXN0EhAKCHBhcnR5X2lkGAEgASgJEhUKDW93bmVyX3VzZXJfaWQYAiABKAQiuwEKDFBhcnR5SG9sZGluZxITCgtjb250cmFjdF9pZBgBIAEoCRITCgt0ZW1wbGF0ZV9pZBgCIAEoCRIVCg1pbnN0cnVtZW50X2lkGAMgASgJEhgKEGluc3RydW1lbnRfYWRtaW4YBCABKAkSDgoGYW1vdW50GAUgASgJEhEKCWlzX2xvY2tlZBgGIAEoCBIeChZsb2NrX2V4cGlyZXNfYXRfbWljcm9zGAcgASgDEg0KBWxhYmVsGAggASgJIrsBChhHZXRQYXJ0eUhvbGRpbmdzUmVzcG9uc2USEAoIcGFydHlfaWQYASABKAkSMQoIaG9sZGluZ3MYAiADKAsyHy5zaWx2YW5hLmxlZGdlci52MS5QYXJ0eUhvbGRpbmcSLwoGdG90YWxzGAMgAygLMh8uc2lsdmFuYS5sZWRnZXIudjEuVG9rZW5CYWxhbmNlEhEKCXRydW5jYXRlZBgEIAEoCBIWCg5jb250cmFjdF9jb3VudBgFIAEoDSIxCh1HZXRVc2RjeFBhY2thZ2VTdXBwb3J0UmVxdWVzdBIQCghwYXJ0eV9pZBgBIAEoCSJqChZVc2RjeFBhY2thZ2VQcmVmZXJlbmNlEhQKDHBhY2thZ2VfbmFtZRgBIAEoCRINCgVmb3VuZBgCIAEoCBIXCg9wYWNrYWdlX3ZlcnNpb24YAyABKAkSEgoKcGFja2FnZV9pZBgEIAEoCSLZAQoeR2V0VXNkY3hQYWNrYWdlU3VwcG9ydFJlc3BvbnNlEhAKCHBhcnR5X2lkGAEgASgJEg8KB25ldHdvcmsYAiABKAkSFwoPc3luY2hyb25pemVyX2lkGAMgASgJEj4KB291dGNvbWUYBCABKA4yLS5zaWx2YW5hLmxlZGdlci52MS5Vc2RjeFBhY2thZ2VTdXBwb3J0T3V0Y29tZRI7CghwYWNrYWdlcxgFIAMoCzIpLnNpbHZhbmEubGVkZ2VyLnYxLlVzZGN4UGFja2FnZVByZWZlcmVuY2UqvQIKGlVzZGN4UGFja2FnZVN1cHBvcnRPdXRjb21lEi0KKVVTRENYX1BBQ0tBR0VfU1VQUE9SVF9PVVRDT01FX1VOU1BFQ0lGSUVEEAASKwonVVNEQ1hfUEFDS0FHRV9TVVBQT1JUX09VVENPTUVfQVZBSUxBQkxFEAESLAooVVNEQ1hfUEFDS0FHRV9TVVBQT1JUX09VVENPTUVfTk9UX1ZFVFRFRBACEi8KK1VTRENYX1BBQ0tBR0VfU1VQUE9SVF9PVVRDT01FX1VOS05PV05fUEFSVFkQAxI1CjFVU0RDWF9QQUNLQUdFX1NVUFBPUlRfT1VUQ09NRV9VTlNVUFBPUlRFRF9WRVJTSU9OEAQSLQopVVNEQ1hfUEFDS0FHRV9TVVBQT1JUX09VVENPTUVfVU5BVkFJTEFCTEUQBTJtChFEQXBwQnJpZGdlU2VydmljZRJYCgpPcGVuQnJpZGdlEiEuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlVXBzdHJlYW0aIy5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VEb3duc3RyZWFtKAEwAUIxWi9naXRodWIuY29tL1NpbHZhbmFPbmUvY2FudG9uLWFnZW50L3Byb3RvO2xlZGdlcmIGcHJvdG8z", [file_silvana_ledger_v1_common, file_silvana_ledger_v1_queries, file_silvana_ledger_v1_transactions, file_silvana_ledger_v1_onboarding, file_silvana_ledger_v1_preapproval, file_silvana_ledger_v1_dvp, file_silvana_ledger_v1_faucet, file_silvana_ledger_v1_pay_fee, file_silvana_rfqv2_v1_atomic_ledger]);
+  fileDesc("Ch5zaWx2YW5hL2xlZGdlci92MS9icmlkZ2UucHJvdG8SEXNpbHZhbmEubGVkZ2VyLnYxIsABCg5CcmlkZ2VVcHN0cmVhbRItCgRhdXRoGAEgASgLMh0uc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlQXV0aEgAEjUKCHJlc3BvbnNlGAIgASgLMiEuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlUmVzcG9uc2VIABJBCgxhZ2VudF9jb25maWcYAyABKAsyKS5zaWx2YW5hLmxlZGdlci52MS5HZXRBZ2VudENvbmZpZ1Jlc3BvbnNlSABCBQoDbXNnIhkKCkJyaWRnZUF1dGgSCwoDand0GAEgASgJIrEQCg5CcmlkZ2VSZXNwb25zZRISCgpyZXF1ZXN0X2lkGAEgASgJEhcKD3N0cmVhbV9jb21wbGV0ZRgCIAEoCBJNChRnZXRfYWN0aXZlX2NvbnRyYWN0cxgKIAEoCzItLnNpbHZhbmEubGVkZ2VyLnYxLkdldEFjdGl2ZUNvbnRyYWN0c1Jlc3BvbnNlSAASPgoMZ2V0X2JhbGFuY2VzGAsgASgLMiYuc2lsdmFuYS5sZWRnZXIudjEuR2V0QmFsYW5jZXNSZXNwb25zZUgAEkYKEGdldF9wcmVhcHByb3ZhbHMYDCABKAsyKi5zaWx2YW5hLmxlZGdlci52MS5HZXRQcmVhcHByb3ZhbHNSZXNwb25zZUgAEj8KDWdldF9kc29fcmF0ZXMYDSABKAsyJi5zaWx2YW5hLmxlZGdlci52MS5HZXREc29SYXRlc1Jlc3BvbnNlSAASVQoYZ2V0X3NldHRsZW1lbnRfY29udHJhY3RzGA4gASgLMjEuc2lsdmFuYS5sZWRnZXIudjEuR2V0U2V0dGxlbWVudENvbnRyYWN0c1Jlc3BvbnNlSAASTAoTcHJlcGFyZV90cmFuc2FjdGlvbhgPIAEoCzItLnNpbHZhbmEubGVkZ2VyLnYxLlByZXBhcmVUcmFuc2FjdGlvblJlc3BvbnNlSAASTAoTZXhlY3V0ZV90cmFuc2FjdGlvbhgQIAEoCzItLnNpbHZhbmEubGVkZ2VyLnYxLkV4ZWN1dGVUcmFuc2FjdGlvblJlc3BvbnNlSAASRQoQZ2V0X3NlcnZpY2VfaW5mbxgRIAEoCzIpLnNpbHZhbmEubGVkZ2VyLnYxLkdldFNlcnZpY2VJbmZvUmVzcG9uc2VIABI8CgtnZXRfdXBkYXRlcxgSIAEoCzIlLnNpbHZhbmEubGVkZ2VyLnYxLkdldFVwZGF0ZXNSZXNwb25zZUgAEkEKDmdldF9sZWRnZXJfZW5kGBMgASgLMicuc2lsdmFuYS5sZWRnZXIudjEuR2V0TGVkZ2VyRW5kUmVzcG9uc2VIABIvCgVlcnJvchgUIAEoCzIeLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZUVycm9ySAASPAoLZ2V0X2FtdWxldHMYFSABKAsyJS5zaWx2YW5hLmxlZGdlci52MS5HZXRBbXVsZXRzUmVzcG9uc2VIABI7Cg5yZXF1ZXN0X2ZhdWNldBgWIAEoCzIhLnNpbHZhbmEubGVkZ2VyLnYxLkZhdWNldFJlc3BvbnNlSAASQgoOcmVnaXN0ZXJfYWdlbnQYFyABKAsyKC5zaWx2YW5hLmxlZGdlci52MS5SZWdpc3RlckFnZW50UmVzcG9uc2VIABJPChVnZXRfb25ib2FyZGluZ19zdGF0dXMYGCABKAsyLi5zaWx2YW5hLmxlZGdlci52MS5HZXRPbmJvYXJkaW5nU3RhdHVzUmVzcG9uc2VIABJbChtzdWJtaXRfb25ib2FyZGluZ19zaWduYXR1cmUYGSABKAsyNC5zaWx2YW5hLmxlZGdlci52MS5TdWJtaXRPbmJvYXJkaW5nU2lnbmF0dXJlUmVzcG9uc2VIABJTChdsaXN0X2ZhdWNldF9pbnN0cnVtZW50cxgaIAEoCzIwLnNpbHZhbmEubGVkZ2VyLnYxLkxpc3RGYXVjZXRJbnN0cnVtZW50c1Jlc3BvbnNlSAASQwoPcHJlcGFyZV9wYXlfZmVlGBsgASgLMiguc2lsdmFuYS5sZWRnZXIudjEuUHJlcGFyZVBheUZlZVJlc3BvbnNlSAASQwoPZXhlY3V0ZV9wYXlfZmVlGBwgASgLMiguc2lsdmFuYS5sZWRnZXIudjEuRXhlY3V0ZVBheUZlZVJlc3BvbnNlSAASWgobZ2V0X3ByZXBhaWRfdHJhZmZpY19iYWxhbmNlGB0gASgLMjMuc2lsdmFuYS5sZWRnZXIudjEuR2V0UHJlcGFpZFRyYWZmaWNCYWxhbmNlUmVzcG9uc2VIABJYChpwcmVwYXJlX2F0b21pY190cmFuc2FjdGlvbhgeIAEoCzIyLnNpbHZhbmEucmZxdjIudjEuUHJlcGFyZUF0b21pY1RyYW5zYWN0aW9uUmVzcG9uc2VIABJYChpleGVjdXRlX2F0b21pY190cmFuc2FjdGlvbhgfIAEoCzIyLnNpbHZhbmEucmZxdjIudjEuRXhlY3V0ZUF0b21pY1RyYW5zYWN0aW9uUmVzcG9uc2VIABJMChRnZXRfYXRvbWljX2NvbnRyYWN0cxggIAEoCzIsLnNpbHZhbmEucmZxdjIudjEuR2V0QXRvbWljQ29udHJhY3RzUmVzcG9uc2VIABJVChlnZXRfdXRpbGl0eV90cmFuc2Zlcl9ydWxlGCEgASgLMjAuc2lsdmFuYS5yZnF2Mi52MS5HZXRVdGlsaXR5VHJhbnNmZXJSdWxlUmVzcG9uc2VIABJJChJnZXRfcGFydHlfaG9sZGluZ3MYIiABKAsyKy5zaWx2YW5hLmxlZGdlci52MS5HZXRQYXJ0eUhvbGRpbmdzUmVzcG9uc2VIABJWChlnZXRfdXNkY3hfcGFja2FnZV9zdXBwb3J0GCMgASgLMjEuc2lsdmFuYS5sZWRnZXIudjEuR2V0VXNkY3hQYWNrYWdlU3VwcG9ydFJlc3BvbnNlSAASQAoKc2Nhbl9wcm94eRgkIAEoCzIqLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZVNjYW5Qcm94eVJlc3BvbnNlSABCCAoGcmVzdWx0IiwKC0JyaWRnZUVycm9yEgwKBGNvZGUYASABKAUSDwoHbWVzc2FnZRgCIAEoCSLMAQoQQnJpZGdlRG93bnN0cmVhbRI6CgthdXRoX3Jlc3VsdBgBIAEoCzIjLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZUF1dGhSZXN1bHRIABIzCgdyZXF1ZXN0GAIgASgLMiAuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlUmVxdWVzdEgAEkAKDnJldm9rZV9zZXNzaW9uGAUgASgLMiYuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlUmV2b2tlU2Vzc2lvbkgAQgUKA21zZyIpChNCcmlkZ2VSZXZva2VTZXNzaW9uEhIKCnNlc3Npb25faWQYASABKAkiOgoQQnJpZGdlQXV0aFJlc3VsdBIPCgdzdWNjZXNzGAEgASgIEhUKDWVycm9yX21lc3NhZ2UYAiABKAkiixEKDUJyaWRnZVJlcXVlc3QSEgoKcmVxdWVzdF9pZBgBIAEoCRIVCg1hdXRob3JpemF0aW9uGAIgASgJEiMKFnNlc3Npb25fY2VydF9jYW5vbmljYWwYAyABKAxIAYgBARJJChdzZXNzaW9uX3BhcnR5X3NpZ25hdHVyZRgEIAEoCzIjLnNpbHZhbmEubGVkZ2VyLnYxLk1lc3NhZ2VTaWduYXR1cmVIAogBARJMChRnZXRfYWN0aXZlX2NvbnRyYWN0cxgKIAEoCzIsLnNpbHZhbmEubGVkZ2VyLnYxLkdldEFjdGl2ZUNvbnRyYWN0c1JlcXVlc3RIABI9CgxnZXRfYmFsYW5jZXMYCyABKAsyJS5zaWx2YW5hLmxlZGdlci52MS5HZXRCYWxhbmNlc1JlcXVlc3RIABJFChBnZXRfcHJlYXBwcm92YWxzGAwgASgLMikuc2lsdmFuYS5sZWRnZXIudjEuR2V0UHJlYXBwcm92YWxzUmVxdWVzdEgAEj4KDWdldF9kc29fcmF0ZXMYDSABKAsyJS5zaWx2YW5hLmxlZGdlci52MS5HZXREc29SYXRlc1JlcXVlc3RIABJUChhnZXRfc2V0dGxlbWVudF9jb250cmFjdHMYDiABKAsyMC5zaWx2YW5hLmxlZGdlci52MS5HZXRTZXR0bGVtZW50Q29udHJhY3RzUmVxdWVzdEgAEksKE3ByZXBhcmVfdHJhbnNhY3Rpb24YDyABKAsyLC5zaWx2YW5hLmxlZGdlci52MS5QcmVwYXJlVHJhbnNhY3Rpb25SZXF1ZXN0SAASSwoTZXhlY3V0ZV90cmFuc2FjdGlvbhgQIAEoCzIsLnNpbHZhbmEubGVkZ2VyLnYxLkV4ZWN1dGVUcmFuc2FjdGlvblJlcXVlc3RIABJEChBnZXRfc2VydmljZV9pbmZvGBEgASgLMiguc2lsdmFuYS5sZWRnZXIudjEuR2V0U2VydmljZUluZm9SZXF1ZXN0SAASOwoLZ2V0X3VwZGF0ZXMYEiABKAsyJC5zaWx2YW5hLmxlZGdlci52MS5HZXRVcGRhdGVzUmVxdWVzdEgAEkAKDmdldF9sZWRnZXJfZW5kGBMgASgLMiYuc2lsdmFuYS5sZWRnZXIudjEuR2V0TGVkZ2VyRW5kUmVxdWVzdEgAEjsKC2dldF9hbXVsZXRzGBQgASgLMiQuc2lsdmFuYS5sZWRnZXIudjEuR2V0QW11bGV0c1JlcXVlc3RIABI6Cg5yZXF1ZXN0X2ZhdWNldBgVIAEoCzIgLnNpbHZhbmEubGVkZ2VyLnYxLkZhdWNldFJlcXVlc3RIABJBCg5yZWdpc3Rlcl9hZ2VudBgWIAEoCzInLnNpbHZhbmEubGVkZ2VyLnYxLlJlZ2lzdGVyQWdlbnRSZXF1ZXN0SAASTgoVZ2V0X29uYm9hcmRpbmdfc3RhdHVzGBcgASgLMi0uc2lsdmFuYS5sZWRnZXIudjEuR2V0T25ib2FyZGluZ1N0YXR1c1JlcXVlc3RIABJaChtzdWJtaXRfb25ib2FyZGluZ19zaWduYXR1cmUYGCABKAsyMy5zaWx2YW5hLmxlZGdlci52MS5TdWJtaXRPbmJvYXJkaW5nU2lnbmF0dXJlUmVxdWVzdEgAElIKF2xpc3RfZmF1Y2V0X2luc3RydW1lbnRzGBkgASgLMi8uc2lsdmFuYS5sZWRnZXIudjEuTGlzdEZhdWNldEluc3RydW1lbnRzUmVxdWVzdEgAEkIKD3ByZXBhcmVfcGF5X2ZlZRgaIAEoCzInLnNpbHZhbmEubGVkZ2VyLnYxLlByZXBhcmVQYXlGZWVSZXF1ZXN0SAASQgoPZXhlY3V0ZV9wYXlfZmVlGBsgASgLMicuc2lsdmFuYS5sZWRnZXIudjEuRXhlY3V0ZVBheUZlZVJlcXVlc3RIABJZChtnZXRfcHJlcGFpZF90cmFmZmljX2JhbGFuY2UYHCABKAsyMi5zaWx2YW5hLmxlZGdlci52MS5HZXRQcmVwYWlkVHJhZmZpY0JhbGFuY2VSZXF1ZXN0SAASVwoacHJlcGFyZV9hdG9taWNfdHJhbnNhY3Rpb24YHSABKAsyMS5zaWx2YW5hLnJmcXYyLnYxLlByZXBhcmVBdG9taWNUcmFuc2FjdGlvblJlcXVlc3RIABJXChpleGVjdXRlX2F0b21pY190cmFuc2FjdGlvbhgeIAEoCzIxLnNpbHZhbmEucmZxdjIudjEuRXhlY3V0ZUF0b21pY1RyYW5zYWN0aW9uUmVxdWVzdEgAEksKFGdldF9hdG9taWNfY29udHJhY3RzGB8gASgLMisuc2lsdmFuYS5yZnF2Mi52MS5HZXRBdG9taWNDb250cmFjdHNSZXF1ZXN0SAASVAoZZ2V0X3V0aWxpdHlfdHJhbnNmZXJfcnVsZRggIAEoCzIvLnNpbHZhbmEucmZxdjIudjEuR2V0VXRpbGl0eVRyYW5zZmVyUnVsZVJlcXVlc3RIABJIChJnZXRfcGFydHlfaG9sZGluZ3MYISABKAsyKi5zaWx2YW5hLmxlZGdlci52MS5HZXRQYXJ0eUhvbGRpbmdzUmVxdWVzdEgAElUKGWdldF91c2RjeF9wYWNrYWdlX3N1cHBvcnQYIiABKAsyMC5zaWx2YW5hLmxlZGdlci52MS5HZXRVc2RjeFBhY2thZ2VTdXBwb3J0UmVxdWVzdEgAEj8KCnNjYW5fcHJveHkYIyABKAsyKS5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuUHJveHlSZXF1ZXN0SABCCQoHcGF5bG9hZEIZChdfc2Vzc2lvbl9jZXJ0X2Nhbm9uaWNhbEIaChhfc2Vzc2lvbl9wYXJ0eV9zaWduYXR1cmUiQgoXR2V0UGFydHlIb2xkaW5nc1JlcXVlc3QSEAoIcGFydHlfaWQYASABKAkSFQoNb3duZXJfdXNlcl9pZBgCIAEoBCK7AQoMUGFydHlIb2xkaW5nEhMKC2NvbnRyYWN0X2lkGAEgASgJEhMKC3RlbXBsYXRlX2lkGAIgASgJEhUKDWluc3RydW1lbnRfaWQYAyABKAkSGAoQaW5zdHJ1bWVudF9hZG1pbhgEIAEoCRIOCgZhbW91bnQYBSABKAkSEQoJaXNfbG9ja2VkGAYgASgIEh4KFmxvY2tfZXhwaXJlc19hdF9taWNyb3MYByABKAMSDQoFbGFiZWwYCCABKAkiuwEKGEdldFBhcnR5SG9sZGluZ3NSZXNwb25zZRIQCghwYXJ0eV9pZBgBIAEoCRIxCghob2xkaW5ncxgCIAMoCzIfLnNpbHZhbmEubGVkZ2VyLnYxLlBhcnR5SG9sZGluZxIvCgZ0b3RhbHMYAyADKAsyHy5zaWx2YW5hLmxlZGdlci52MS5Ub2tlbkJhbGFuY2USEQoJdHJ1bmNhdGVkGAQgASgIEhYKDmNvbnRyYWN0X2NvdW50GAUgASgNIjEKHUdldFVzZGN4UGFja2FnZVN1cHBvcnRSZXF1ZXN0EhAKCHBhcnR5X2lkGAEgASgJImoKFlVzZGN4UGFja2FnZVByZWZlcmVuY2USFAoMcGFja2FnZV9uYW1lGAEgASgJEg0KBWZvdW5kGAIgASgIEhcKD3BhY2thZ2VfdmVyc2lvbhgDIAEoCRISCgpwYWNrYWdlX2lkGAQgASgJItkBCh5HZXRVc2RjeFBhY2thZ2VTdXBwb3J0UmVzcG9uc2USEAoIcGFydHlfaWQYASABKAkSDwoHbmV0d29yaxgCIAEoCRIXCg9zeW5jaHJvbml6ZXJfaWQYAyABKAkSPgoHb3V0Y29tZRgEIAEoDjItLnNpbHZhbmEubGVkZ2VyLnYxLlVzZGN4UGFja2FnZVN1cHBvcnRPdXRjb21lEjsKCHBhY2thZ2VzGAUgAygLMikuc2lsdmFuYS5sZWRnZXIudjEuVXNkY3hQYWNrYWdlUHJlZmVyZW5jZSJeChZCcmlkZ2VTY2FuQ29udHJhY3RCbG9iEhMKC2NvbnRyYWN0X2lkGAEgASgJEhMKC3RlbXBsYXRlX2lkGAIgASgJEhoKEmNyZWF0ZWRfZXZlbnRfYmxvYhgDIAEoCSJ8ChtCcmlkZ2VTY2FuRGlzY2xvc2VkQ29udHJhY3QSEwoLdGVtcGxhdGVfaWQYASABKAkSEwoLY29udHJhY3RfaWQYAiABKAkSGgoSY3JlYXRlZF9ldmVudF9ibG9iGAMgASgJEhcKD3N5bmNocm9uaXplcl9pZBgEIAEoCSIdChtCcmlkZ2VTY2FuR2V0RHNvSW5mb1JlcXVlc3Qi8AMKHEJyaWRnZVNjYW5HZXREc29JbmZvUmVzcG9uc2USDwoHc3ZfdXNlchgBIAEoCRITCgtzdl9wYXJ0eV9pZBgCIAEoCRIUCgxkc29fcGFydHlfaWQYAyABKAkSGAoQdm90aW5nX3RocmVzaG9sZBgEIAEoBBIUCgxhbXVsZXRfcHJpY2UYBSABKAkSGwoTbGF0ZXN0X3JvdW5kX251bWJlchgGIAEoBBIcChRzdl9ub2RlX3N0YXRlc19jb3VudBgHIAEoDRJGChNsYXRlc3RfbWluaW5nX3JvdW5kGAggASgLMikuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlU2NhbkNvbnRyYWN0QmxvYhIlCh1sYXRlc3RfbWluaW5nX3JvdW5kX2RvbWFpbl9pZBgJIAEoCRI/CgxhbXVsZXRfcnVsZXMYCiABKAsyKS5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuQ29udHJhY3RCbG9iEh4KFmFtdWxldF9ydWxlc19kb21haW5faWQYCyABKAkSPAoJZHNvX3J1bGVzGAwgASgLMikuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlU2NhbkNvbnRyYWN0QmxvYhIbChNkc29fcnVsZXNfZG9tYWluX2lkGA0gASgJIiUKI0JyaWRnZVNjYW5HZXRPcGVuTWluaW5nUm91bmRSZXF1ZXN0IosBCiRCcmlkZ2VTY2FuR2V0T3Blbk1pbmluZ1JvdW5kUmVzcG9uc2USOwoIY29udHJhY3QYASABKAsyKS5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuQ29udHJhY3RCbG9iEhAKCG9wZW5zX2F0GAIgASgJEhQKDHJvdW5kX251bWJlchgDIAEoBCIuCixCcmlkZ2VTY2FuR2V0RXh0ZXJuYWxQYXJ0eUFtdWxldFJ1bGVzUmVxdWVzdCJsCi1CcmlkZ2VTY2FuR2V0RXh0ZXJuYWxQYXJ0eUFtdWxldFJ1bGVzUmVzcG9uc2USOwoIY29udHJhY3QYASABKAsyKS5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuQ29udHJhY3RCbG9iIjsKJ0JyaWRnZVNjYW5HZXRUcmFuc2ZlclByZWFwcHJvdmFsUmVxdWVzdBIQCghwYXJ0eV9pZBgBIAEoCSKuAQooQnJpZGdlU2NhbkdldFRyYW5zZmVyUHJlYXBwcm92YWxSZXNwb25zZRINCgVmb3VuZBgBIAEoCBI7Cghjb250cmFjdBgCIAEoCzIpLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZVNjYW5Db250cmFjdEJsb2ISEAoIcmVjZWl2ZXIYAyABKAkSEAoIcHJvdmlkZXIYBCABKAkSEgoKZXhwaXJlc19hdBgFIAEoCSLYAQopQnJpZGdlU2NhbkdldEFtdWxldFRyYW5zZmVyRmFjdG9yeVJlcXVlc3QSDgoGc2VuZGVyGAEgASgJEhAKCHJlY2VpdmVyGAIgASgJEg4KBmFtb3VudBgDIAEoCRIYChBpbnN0cnVtZW50X2FkbWluGAQgASgJEhUKDWluc3RydW1lbnRfaWQYBSABKAkSGgoSaW5wdXRfaG9sZGluZ19jaWRzGAYgAygJEhQKDHJlcXVlc3RlZF9hdBgHIAEoCRIWCg5leGVjdXRlX2JlZm9yZRgIIAEoCSKCAgoqQnJpZGdlU2NhbkdldEFtdWxldFRyYW5zZmVyRmFjdG9yeVJlc3BvbnNlEgoKAm9rGAEgASgIEhUKDWVycm9yX21lc3NhZ2UYAiABKAkSFwoPdXBzdHJlYW1fc3RhdHVzGAMgASgFEhIKCmZhY3RvcnlfaWQYBCABKAkSFQoNdHJhbnNmZXJfa2luZBgFIAEoCRIgChhjaG9pY2VfY29udGV4dF9kYXRhX2pzb24YBiABKAkSSwoTZGlzY2xvc2VkX2NvbnRyYWN0cxgHIAMoCzIuLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZVNjYW5EaXNjbG9zZWRDb250cmFjdCLwAwoWQnJpZGdlU2NhblByb3h5UmVxdWVzdBJGCgxnZXRfZHNvX2luZm8YASABKAsyLi5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuR2V0RHNvSW5mb1JlcXVlc3RIABJXChVnZXRfb3Blbl9taW5pbmdfcm91bmQYAiABKAsyNi5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuR2V0T3Blbk1pbmluZ1JvdW5kUmVxdWVzdEgAEmoKH2dldF9leHRlcm5hbF9wYXJ0eV9hbXVsZXRfcnVsZXMYAyABKAsyPy5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuR2V0RXh0ZXJuYWxQYXJ0eUFtdWxldFJ1bGVzUmVxdWVzdEgAEl4KGGdldF90cmFuc2Zlcl9wcmVhcHByb3ZhbBgEIAEoCzI6LnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZVNjYW5HZXRUcmFuc2ZlclByZWFwcHJvdmFsUmVxdWVzdEgAEmMKG2dldF9hbXVsZXRfdHJhbnNmZXJfZmFjdG9yeRgFIAEoCzI8LnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZVNjYW5HZXRBbXVsZXRUcmFuc2ZlckZhY3RvcnlSZXF1ZXN0SABCBAoCb3Ai+gMKF0JyaWRnZVNjYW5Qcm94eVJlc3BvbnNlEkcKDGdldF9kc29faW5mbxgBIAEoCzIvLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZVNjYW5HZXREc29JbmZvUmVzcG9uc2VIABJYChVnZXRfb3Blbl9taW5pbmdfcm91bmQYAiABKAsyNy5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VTY2FuR2V0T3Blbk1pbmluZ1JvdW5kUmVzcG9uc2VIABJrCh9nZXRfZXh0ZXJuYWxfcGFydHlfYW11bGV0X3J1bGVzGAMgASgLMkAuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlU2NhbkdldEV4dGVybmFsUGFydHlBbXVsZXRSdWxlc1Jlc3BvbnNlSAASXwoYZ2V0X3RyYW5zZmVyX3ByZWFwcHJvdmFsGAQgASgLMjsuc2lsdmFuYS5sZWRnZXIudjEuQnJpZGdlU2NhbkdldFRyYW5zZmVyUHJlYXBwcm92YWxSZXNwb25zZUgAEmQKG2dldF9hbXVsZXRfdHJhbnNmZXJfZmFjdG9yeRgFIAEoCzI9LnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZVNjYW5HZXRBbXVsZXRUcmFuc2ZlckZhY3RvcnlSZXNwb25zZUgAQggKBnJlc3VsdCq9AgoaVXNkY3hQYWNrYWdlU3VwcG9ydE91dGNvbWUSLQopVVNEQ1hfUEFDS0FHRV9TVVBQT1JUX09VVENPTUVfVU5TUEVDSUZJRUQQABIrCidVU0RDWF9QQUNLQUdFX1NVUFBPUlRfT1VUQ09NRV9BVkFJTEFCTEUQARIsCihVU0RDWF9QQUNLQUdFX1NVUFBPUlRfT1VUQ09NRV9OT1RfVkVUVEVEEAISLworVVNEQ1hfUEFDS0FHRV9TVVBQT1JUX09VVENPTUVfVU5LTk9XTl9QQVJUWRADEjUKMVVTRENYX1BBQ0tBR0VfU1VQUE9SVF9PVVRDT01FX1VOU1VQUE9SVEVEX1ZFUlNJT04QBBItCilVU0RDWF9QQUNLQUdFX1NVUFBPUlRfT1VUQ09NRV9VTkFWQUlMQUJMRRAFMm0KEURBcHBCcmlkZ2VTZXJ2aWNlElgKCk9wZW5CcmlkZ2USIS5zaWx2YW5hLmxlZGdlci52MS5CcmlkZ2VVcHN0cmVhbRojLnNpbHZhbmEubGVkZ2VyLnYxLkJyaWRnZURvd25zdHJlYW0oATABQjFaL2dpdGh1Yi5jb20vU2lsdmFuYU9uZS9jYW50b24tYWdlbnQvcHJvdG87bGVkZ2VyYgZwcm90bzM", [file_silvana_ledger_v1_common, file_silvana_ledger_v1_queries, file_silvana_ledger_v1_transactions, file_silvana_ledger_v1_onboarding, file_silvana_ledger_v1_preapproval, file_silvana_ledger_v1_dvp, file_silvana_ledger_v1_faucet, file_silvana_ledger_v1_pay_fee, file_silvana_rfqv2_v1_atomic_ledger]);
 
 /**
  * @generated from message silvana.ledger.v1.BridgeUpstream
@@ -261,6 +261,12 @@ export type BridgeResponse = Message<"silvana.ledger.v1.BridgeResponse"> & {
      */
     value: GetUsdcxPackageSupportResponse;
     case: "getUsdcxPackageSupport";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanProxyResponse scan_proxy = 36;
+     */
+    value: BridgeScanProxyResponse;
+    case: "scanProxy";
   } | { case: undefined; value?: undefined };
 };
 
@@ -552,6 +558,12 @@ export type BridgeRequest = Message<"silvana.ledger.v1.BridgeRequest"> & {
      */
     value: GetUsdcxPackageSupportRequest;
     case: "getUsdcxPackageSupport";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanProxyRequest scan_proxy = 35;
+     */
+    value: BridgeScanProxyRequest;
+    case: "scanProxy";
   } | { case: undefined; value?: undefined };
 };
 
@@ -771,6 +783,472 @@ export type GetUsdcxPackageSupportResponse = Message<"silvana.ledger.v1.GetUsdcx
  */
 export const GetUsdcxPackageSupportResponseSchema: GenMessage<GetUsdcxPackageSupportResponse> = /*@__PURE__*/
   messageDesc(file_silvana_ledger_v1_bridge, 13);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanContractBlob
+ */
+export type BridgeScanContractBlob = Message<"silvana.ledger.v1.BridgeScanContractBlob"> & {
+  /**
+   * @generated from field: string contract_id = 1;
+   */
+  contractId: string;
+
+  /**
+   * @generated from field: string template_id = 2;
+   */
+  templateId: string;
+
+  /**
+   * @generated from field: string created_event_blob = 3;
+   */
+  createdEventBlob: string;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanContractBlob.
+ * Use `create(BridgeScanContractBlobSchema)` to create a new message.
+ */
+export const BridgeScanContractBlobSchema: GenMessage<BridgeScanContractBlob> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 14);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanDisclosedContract
+ */
+export type BridgeScanDisclosedContract = Message<"silvana.ledger.v1.BridgeScanDisclosedContract"> & {
+  /**
+   * @generated from field: string template_id = 1;
+   */
+  templateId: string;
+
+  /**
+   * @generated from field: string contract_id = 2;
+   */
+  contractId: string;
+
+  /**
+   * @generated from field: string created_event_blob = 3;
+   */
+  createdEventBlob: string;
+
+  /**
+   * @generated from field: string synchronizer_id = 4;
+   */
+  synchronizerId: string;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanDisclosedContract.
+ * Use `create(BridgeScanDisclosedContractSchema)` to create a new message.
+ */
+export const BridgeScanDisclosedContractSchema: GenMessage<BridgeScanDisclosedContract> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 15);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetDsoInfoRequest
+ */
+export type BridgeScanGetDsoInfoRequest = Message<"silvana.ledger.v1.BridgeScanGetDsoInfoRequest"> & {
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetDsoInfoRequest.
+ * Use `create(BridgeScanGetDsoInfoRequestSchema)` to create a new message.
+ */
+export const BridgeScanGetDsoInfoRequestSchema: GenMessage<BridgeScanGetDsoInfoRequest> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 16);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetDsoInfoResponse
+ */
+export type BridgeScanGetDsoInfoResponse = Message<"silvana.ledger.v1.BridgeScanGetDsoInfoResponse"> & {
+  /**
+   * @generated from field: string sv_user = 1;
+   */
+  svUser: string;
+
+  /**
+   * @generated from field: string sv_party_id = 2;
+   */
+  svPartyId: string;
+
+  /**
+   * @generated from field: string dso_party_id = 3;
+   */
+  dsoPartyId: string;
+
+  /**
+   * @generated from field: uint64 voting_threshold = 4;
+   */
+  votingThreshold: bigint;
+
+  /**
+   * @generated from field: string amulet_price = 5;
+   */
+  amuletPrice: string;
+
+  /**
+   * @generated from field: uint64 latest_round_number = 6;
+   */
+  latestRoundNumber: bigint;
+
+  /**
+   * @generated from field: uint32 sv_node_states_count = 7;
+   */
+  svNodeStatesCount: number;
+
+  /**
+   * @generated from field: silvana.ledger.v1.BridgeScanContractBlob latest_mining_round = 8;
+   */
+  latestMiningRound?: BridgeScanContractBlob | undefined;
+
+  /**
+   * @generated from field: string latest_mining_round_domain_id = 9;
+   */
+  latestMiningRoundDomainId: string;
+
+  /**
+   * @generated from field: silvana.ledger.v1.BridgeScanContractBlob amulet_rules = 10;
+   */
+  amuletRules?: BridgeScanContractBlob | undefined;
+
+  /**
+   * @generated from field: string amulet_rules_domain_id = 11;
+   */
+  amuletRulesDomainId: string;
+
+  /**
+   * @generated from field: silvana.ledger.v1.BridgeScanContractBlob dso_rules = 12;
+   */
+  dsoRules?: BridgeScanContractBlob | undefined;
+
+  /**
+   * @generated from field: string dso_rules_domain_id = 13;
+   */
+  dsoRulesDomainId: string;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetDsoInfoResponse.
+ * Use `create(BridgeScanGetDsoInfoResponseSchema)` to create a new message.
+ */
+export const BridgeScanGetDsoInfoResponseSchema: GenMessage<BridgeScanGetDsoInfoResponse> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 17);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetOpenMiningRoundRequest
+ */
+export type BridgeScanGetOpenMiningRoundRequest = Message<"silvana.ledger.v1.BridgeScanGetOpenMiningRoundRequest"> & {
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetOpenMiningRoundRequest.
+ * Use `create(BridgeScanGetOpenMiningRoundRequestSchema)` to create a new message.
+ */
+export const BridgeScanGetOpenMiningRoundRequestSchema: GenMessage<BridgeScanGetOpenMiningRoundRequest> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 18);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetOpenMiningRoundResponse
+ */
+export type BridgeScanGetOpenMiningRoundResponse = Message<"silvana.ledger.v1.BridgeScanGetOpenMiningRoundResponse"> & {
+  /**
+   * @generated from field: silvana.ledger.v1.BridgeScanContractBlob contract = 1;
+   */
+  contract?: BridgeScanContractBlob | undefined;
+
+  /**
+   * @generated from field: string opens_at = 2;
+   */
+  opensAt: string;
+
+  /**
+   * @generated from field: uint64 round_number = 3;
+   */
+  roundNumber: bigint;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetOpenMiningRoundResponse.
+ * Use `create(BridgeScanGetOpenMiningRoundResponseSchema)` to create a new message.
+ */
+export const BridgeScanGetOpenMiningRoundResponseSchema: GenMessage<BridgeScanGetOpenMiningRoundResponse> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 19);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesRequest
+ */
+export type BridgeScanGetExternalPartyAmuletRulesRequest = Message<"silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesRequest"> & {
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesRequest.
+ * Use `create(BridgeScanGetExternalPartyAmuletRulesRequestSchema)` to create a new message.
+ */
+export const BridgeScanGetExternalPartyAmuletRulesRequestSchema: GenMessage<BridgeScanGetExternalPartyAmuletRulesRequest> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 20);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesResponse
+ */
+export type BridgeScanGetExternalPartyAmuletRulesResponse = Message<"silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesResponse"> & {
+  /**
+   * @generated from field: silvana.ledger.v1.BridgeScanContractBlob contract = 1;
+   */
+  contract?: BridgeScanContractBlob | undefined;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesResponse.
+ * Use `create(BridgeScanGetExternalPartyAmuletRulesResponseSchema)` to create a new message.
+ */
+export const BridgeScanGetExternalPartyAmuletRulesResponseSchema: GenMessage<BridgeScanGetExternalPartyAmuletRulesResponse> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 21);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetTransferPreapprovalRequest
+ */
+export type BridgeScanGetTransferPreapprovalRequest = Message<"silvana.ledger.v1.BridgeScanGetTransferPreapprovalRequest"> & {
+  /**
+   * @generated from field: string party_id = 1;
+   */
+  partyId: string;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetTransferPreapprovalRequest.
+ * Use `create(BridgeScanGetTransferPreapprovalRequestSchema)` to create a new message.
+ */
+export const BridgeScanGetTransferPreapprovalRequestSchema: GenMessage<BridgeScanGetTransferPreapprovalRequest> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 22);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetTransferPreapprovalResponse
+ */
+export type BridgeScanGetTransferPreapprovalResponse = Message<"silvana.ledger.v1.BridgeScanGetTransferPreapprovalResponse"> & {
+  /**
+   * @generated from field: bool found = 1;
+   */
+  found: boolean;
+
+  /**
+   * @generated from field: silvana.ledger.v1.BridgeScanContractBlob contract = 2;
+   */
+  contract?: BridgeScanContractBlob | undefined;
+
+  /**
+   * @generated from field: string receiver = 3;
+   */
+  receiver: string;
+
+  /**
+   * @generated from field: string provider = 4;
+   */
+  provider: string;
+
+  /**
+   * @generated from field: string expires_at = 5;
+   */
+  expiresAt: string;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetTransferPreapprovalResponse.
+ * Use `create(BridgeScanGetTransferPreapprovalResponseSchema)` to create a new message.
+ */
+export const BridgeScanGetTransferPreapprovalResponseSchema: GenMessage<BridgeScanGetTransferPreapprovalResponse> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 23);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryRequest
+ */
+export type BridgeScanGetAmuletTransferFactoryRequest = Message<"silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryRequest"> & {
+  /**
+   * @generated from field: string sender = 1;
+   */
+  sender: string;
+
+  /**
+   * @generated from field: string receiver = 2;
+   */
+  receiver: string;
+
+  /**
+   * @generated from field: string amount = 3;
+   */
+  amount: string;
+
+  /**
+   * @generated from field: string instrument_admin = 4;
+   */
+  instrumentAdmin: string;
+
+  /**
+   * @generated from field: string instrument_id = 5;
+   */
+  instrumentId: string;
+
+  /**
+   * @generated from field: repeated string input_holding_cids = 6;
+   */
+  inputHoldingCids: string[];
+
+  /**
+   * @generated from field: string requested_at = 7;
+   */
+  requestedAt: string;
+
+  /**
+   * @generated from field: string execute_before = 8;
+   */
+  executeBefore: string;
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryRequest.
+ * Use `create(BridgeScanGetAmuletTransferFactoryRequestSchema)` to create a new message.
+ */
+export const BridgeScanGetAmuletTransferFactoryRequestSchema: GenMessage<BridgeScanGetAmuletTransferFactoryRequest> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 24);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryResponse
+ */
+export type BridgeScanGetAmuletTransferFactoryResponse = Message<"silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryResponse"> & {
+  /**
+   * @generated from field: bool ok = 1;
+   */
+  ok: boolean;
+
+  /**
+   * @generated from field: string error_message = 2;
+   */
+  errorMessage: string;
+
+  /**
+   * @generated from field: int32 upstream_status = 3;
+   */
+  upstreamStatus: number;
+
+  /**
+   * @generated from field: string factory_id = 4;
+   */
+  factoryId: string;
+
+  /**
+   * @generated from field: string transfer_kind = 5;
+   */
+  transferKind: string;
+
+  /**
+   * @generated from field: string choice_context_data_json = 6;
+   */
+  choiceContextDataJson: string;
+
+  /**
+   * @generated from field: repeated silvana.ledger.v1.BridgeScanDisclosedContract disclosed_contracts = 7;
+   */
+  disclosedContracts: BridgeScanDisclosedContract[];
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryResponse.
+ * Use `create(BridgeScanGetAmuletTransferFactoryResponseSchema)` to create a new message.
+ */
+export const BridgeScanGetAmuletTransferFactoryResponseSchema: GenMessage<BridgeScanGetAmuletTransferFactoryResponse> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 25);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanProxyRequest
+ */
+export type BridgeScanProxyRequest = Message<"silvana.ledger.v1.BridgeScanProxyRequest"> & {
+  /**
+   * @generated from oneof silvana.ledger.v1.BridgeScanProxyRequest.op
+   */
+  op: {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetDsoInfoRequest get_dso_info = 1;
+     */
+    value: BridgeScanGetDsoInfoRequest;
+    case: "getDsoInfo";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetOpenMiningRoundRequest get_open_mining_round = 2;
+     */
+    value: BridgeScanGetOpenMiningRoundRequest;
+    case: "getOpenMiningRound";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesRequest get_external_party_amulet_rules = 3;
+     */
+    value: BridgeScanGetExternalPartyAmuletRulesRequest;
+    case: "getExternalPartyAmuletRules";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetTransferPreapprovalRequest get_transfer_preapproval = 4;
+     */
+    value: BridgeScanGetTransferPreapprovalRequest;
+    case: "getTransferPreapproval";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryRequest get_amulet_transfer_factory = 5;
+     */
+    value: BridgeScanGetAmuletTransferFactoryRequest;
+    case: "getAmuletTransferFactory";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanProxyRequest.
+ * Use `create(BridgeScanProxyRequestSchema)` to create a new message.
+ */
+export const BridgeScanProxyRequestSchema: GenMessage<BridgeScanProxyRequest> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 26);
+
+/**
+ * @generated from message silvana.ledger.v1.BridgeScanProxyResponse
+ */
+export type BridgeScanProxyResponse = Message<"silvana.ledger.v1.BridgeScanProxyResponse"> & {
+  /**
+   * @generated from oneof silvana.ledger.v1.BridgeScanProxyResponse.result
+   */
+  result: {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetDsoInfoResponse get_dso_info = 1;
+     */
+    value: BridgeScanGetDsoInfoResponse;
+    case: "getDsoInfo";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetOpenMiningRoundResponse get_open_mining_round = 2;
+     */
+    value: BridgeScanGetOpenMiningRoundResponse;
+    case: "getOpenMiningRound";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetExternalPartyAmuletRulesResponse get_external_party_amulet_rules = 3;
+     */
+    value: BridgeScanGetExternalPartyAmuletRulesResponse;
+    case: "getExternalPartyAmuletRules";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetTransferPreapprovalResponse get_transfer_preapproval = 4;
+     */
+    value: BridgeScanGetTransferPreapprovalResponse;
+    case: "getTransferPreapproval";
+  } | {
+    /**
+     * @generated from field: silvana.ledger.v1.BridgeScanGetAmuletTransferFactoryResponse get_amulet_transfer_factory = 5;
+     */
+    value: BridgeScanGetAmuletTransferFactoryResponse;
+    case: "getAmuletTransferFactory";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message silvana.ledger.v1.BridgeScanProxyResponse.
+ * Use `create(BridgeScanProxyResponseSchema)` to create a new message.
+ */
+export const BridgeScanProxyResponseSchema: GenMessage<BridgeScanProxyResponse> = /*@__PURE__*/
+  messageDesc(file_silvana_ledger_v1_bridge, 27);
 
 /**
  * @generated from enum silvana.ledger.v1.UsdcxPackageSupportOutcome

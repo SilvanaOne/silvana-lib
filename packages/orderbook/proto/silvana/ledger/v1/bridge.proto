@@ -74,6 +74,7 @@ message BridgeResponse {
     silvana.rfqv2.v1.GetUtilityTransferRuleResponse get_utility_transfer_rule = 33;
     GetPartyHoldingsResponse     get_party_holdings = 34;
     GetUsdcxPackageSupportResponse get_usdcx_package_support = 35;
+    BridgeScanProxyResponse      scan_proxy = 36;
   }
 }
 
@@ -133,6 +134,7 @@ message BridgeRequest {
     silvana.rfqv2.v1.GetUtilityTransferRuleRequest get_utility_transfer_rule = 32;
     GetPartyHoldingsRequest      get_party_holdings = 33;
     GetUsdcxPackageSupportRequest get_usdcx_package_support = 34;
+    BridgeScanProxyRequest       scan_proxy = 35;
   }
 }
 
@@ -190,4 +192,106 @@ message GetUsdcxPackageSupportResponse {
   string synchronizer_id = 3;
   UsdcxPackageSupportOutcome outcome = 4;
   repeated UsdcxPackagePreference packages = 5;
+}
+
+// ============================================================================
+// Bridge-internal Canton Scan API proxy (orderbook-rpc -> ledger-service)
+// ============================================================================
+
+message BridgeScanContractBlob {
+  string contract_id = 1;
+  string template_id = 2;
+  string created_event_blob = 3;
+}
+
+message BridgeScanDisclosedContract {
+  string template_id = 1;
+  string contract_id = 2;
+  string created_event_blob = 3;
+  string synchronizer_id = 4;
+}
+
+message BridgeScanGetDsoInfoRequest {}
+
+message BridgeScanGetDsoInfoResponse {
+  string sv_user = 1;
+  string sv_party_id = 2;
+  string dso_party_id = 3;
+  uint64 voting_threshold = 4;
+  string amulet_price = 5;
+  uint64 latest_round_number = 6;
+  uint32 sv_node_states_count = 7;
+  BridgeScanContractBlob latest_mining_round = 8;
+  string latest_mining_round_domain_id = 9;
+  BridgeScanContractBlob amulet_rules = 10;
+  string amulet_rules_domain_id = 11;
+  BridgeScanContractBlob dso_rules = 12;
+  string dso_rules_domain_id = 13;
+}
+
+message BridgeScanGetOpenMiningRoundRequest {}
+
+message BridgeScanGetOpenMiningRoundResponse {
+  BridgeScanContractBlob contract = 1;
+  string opens_at = 2;
+  uint64 round_number = 3;
+}
+
+message BridgeScanGetExternalPartyAmuletRulesRequest {}
+
+message BridgeScanGetExternalPartyAmuletRulesResponse {
+  BridgeScanContractBlob contract = 1;
+}
+
+message BridgeScanGetTransferPreapprovalRequest {
+  string party_id = 1;
+}
+
+message BridgeScanGetTransferPreapprovalResponse {
+  bool found = 1;
+  BridgeScanContractBlob contract = 2;
+  string receiver = 3;
+  string provider = 4;
+  string expires_at = 5;
+}
+
+message BridgeScanGetAmuletTransferFactoryRequest {
+  string sender = 1;
+  string receiver = 2;
+  string amount = 3;
+  string instrument_admin = 4;
+  string instrument_id = 5;
+  repeated string input_holding_cids = 6;
+  string requested_at = 7;
+  string execute_before = 8;
+}
+
+message BridgeScanGetAmuletTransferFactoryResponse {
+  bool ok = 1;
+  string error_message = 2;
+  int32 upstream_status = 3;
+  string factory_id = 4;
+  string transfer_kind = 5;
+  string choice_context_data_json = 6;
+  repeated BridgeScanDisclosedContract disclosed_contracts = 7;
+}
+
+message BridgeScanProxyRequest {
+  oneof op {
+    BridgeScanGetDsoInfoRequest get_dso_info = 1;
+    BridgeScanGetOpenMiningRoundRequest get_open_mining_round = 2;
+    BridgeScanGetExternalPartyAmuletRulesRequest get_external_party_amulet_rules = 3;
+    BridgeScanGetTransferPreapprovalRequest get_transfer_preapproval = 4;
+    BridgeScanGetAmuletTransferFactoryRequest get_amulet_transfer_factory = 5;
+  }
+}
+
+message BridgeScanProxyResponse {
+  oneof result {
+    BridgeScanGetDsoInfoResponse get_dso_info = 1;
+    BridgeScanGetOpenMiningRoundResponse get_open_mining_round = 2;
+    BridgeScanGetExternalPartyAmuletRulesResponse get_external_party_amulet_rules = 3;
+    BridgeScanGetTransferPreapprovalResponse get_transfer_preapproval = 4;
+    BridgeScanGetAmuletTransferFactoryResponse get_amulet_transfer_factory = 5;
+  }
 }
