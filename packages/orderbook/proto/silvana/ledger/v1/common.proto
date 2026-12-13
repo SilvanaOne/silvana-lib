@@ -24,6 +24,13 @@ enum PartyKeySpec {
   PARTY_KEY_SPEC_ED25519 = 1;      // Curve25519 / Ed25519 (32-byte raw public key)
   PARTY_KEY_SPEC_EC_P384 = 2;      // NIST P-384 / secp384r1 (120-byte DER X.509 SPKI public key)
   PARTY_KEY_SPEC_ML_DSA_65 = 3;    // FIPS 204 ML-DSA-65 (1974-byte DER X.509 SPKI public key)
+  PARTY_KEY_SPEC_COMPOSITE_P384_MLDSA65 = 4; // Composite 2-of-2 (ECDSA P-384 + FIPS 204 ML-DSA-65) over DecentralizedNamespace
+}
+
+message CantonSignature {
+  string signature = 1;       // Base64 raw Canton signature (64B Ed25519, ASN.1 DER P-384, or 3309B CONCAT ML-DSA-65)
+  string signed_by = 2;       // Canton public key fingerprint ("1220" + 64 lowercase hex)
+  PartyKeySpec key_spec = 3;  // Individual signing key spec (ED25519, EC_P384, or ML_DSA_65)
 }
 
 message MessageSignature {

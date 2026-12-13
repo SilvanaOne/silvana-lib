@@ -1,0 +1,219 @@
+syntax = "proto3";
+
+package silvana.ledger.v1;
+
+import "silvana/ledger/v1/common.proto";
+import "silvana/ledger/v1/onboarding.proto";
+
+option go_package = "github.com/SilvanaOne/canton-agent/proto;ledger";
+
+// ============================================================================
+// Composite Party Onboarding, Key Rotation & Multi-Node Hosting RPCs
+//
+// Supports Canton 3.7.7 (Splice 0.10.6) DecentralizedNamespace composite 2-of-2
+// (ECDSA P-384 + FIPS 204 ML-DSA-65) external parties, zero-downtime
+// operational and root key rotation, and multi-validator Confirming/Observing
+// hosting with external-node operator authorization via `join-hosting.ts`.
+// ============================================================================
+
+enum HostingPermission {
+  HOSTING_PERMISSION_UNSPECIFIED = 0;
+  HOSTING_PERMISSION_CONFIRMATION = 1;
+  HOSTING_PERMISSION_OBSERVATION = 2;
+}
+
+enum HostingParticipantState {
+  HOSTING_PARTICIPANT_STATE_UNSPECIFIED = 0;
+  HOSTING_PARTICIPANT_STATE_ACTIVE = 1;
+  HOSTING_PARTICIPANT_STATE_ONBOARDING = 2;
+  HOSTING_PARTICIPANT_STATE_NOMINATED = 3;
+  HOSTING_PARTICIPANT_STATE_FREEZING = 4;
+}
+
+enum RotationTarget {
+  ROTATION_TARGET_UNSPECIFIED = 0;
+  ROTATION_TARGET_OPERATIONAL = 1;
+  ROTATION_TARGET_ROOT = 2;
+}
+
+enum HostingUpdateKind {
+  HOSTING_UPDATE_KIND_UNSPECIFIED = 0;
+  HOSTING_UPDATE_KIND_ADD_HOST = 1;
+  HOSTING_UPDATE_KIND_REMOVE_HOST = 2;
+  HOSTING_UPDATE_KIND_SET_THRESHOLD = 3;
+}
+
+message PublicKeyDescriptor {
+  PartyKeySpec key_spec = 1; // Individual key spec (EC_P384 or ML_DSA_65)
+  bytes spki_der = 2;        // X.509 SPKI DER bytes (120B P-384 or 1974B ML-DSA-65)
+  string fingerprint = 3;    // Canton key fingerprint ("1220" + 64 lowercase hex)
+}
+
+message HostingTarget {
+  string participant_uid = 1;
+  HostingPermission permission = 2;
+  HostingParticipantState state = 3;
+}
+
+message PreparedTopologyTx {
+  string tx_kind = 1;                              // "namespace_delegation" | "decentralized_namespace" | "party_to_participant"
+  uint32 serial = 2;
+  bytes serialized_tx = 3;                         // UntypedVersionedMessage wrapping Canton v30/v31 TopologyTransaction
+  bytes tx_hash = 4;                               // 34-byte Canton topology transaction hash (HashPurpose = 11)
+  repeated string required_signer_fingerprints = 5;
+}
+
+message SignedTopologyTx {
+  bytes serialized_tx = 1;
+  repeated CantonSignature signatures = 2;
+}
+
+// --- Composite & Optional Multi-Host Onboarding (unauthenticated; 2-of-2 operational MessageSignatures) ---
+
+message RegisterCompositeAgentRequest {
+  optional string invite_code = 1;
+  optional string email = 2;
+  optional string agent_name = 3;
+  string party_hint = 4;
+  repeated PublicKeyDescriptor root_keys = 5;
+  uint32 root_threshold = 6;
+  repeated PublicKeyDescriptor operational_keys = 7;
+  uint32 operational_threshold = 8;
+  repeated HostingTarget extra_hosts = 9;
+  uint32 confirmation_threshold = 10;
+
+  // 2-of-2 operational MessageSignatures over canonical_register_composite_agent(...)
+  repeated MessageSignature registration_signatures = 30;
+}
+
+message RegisterCompositeAgentResponse {
+  bool success = 1;
+  string message = 2;
+  uint64 waiting_list_id = 3;
+  OnboardingStatus status = 4;
+  string party_id = 5;
+  string synchronizer_id = 6;
+  string silvana_participant_uid = 7;
+  repeated PreparedTopologyTx topology_transactions = 8;
+  optional bytes multi_hash = 9;
+}
+
+message SubmitCompositeOnboardingSignaturesRequest {
+  uint64 waiting_list_id = 1;
+  string party_id = 2;
+  repeated SignedTopologyTx signed_transactions = 3;
+  repeated CantonSignature multi_hash_signatures = 4;
+
+  // 2-of-2 operational MessageSignatures over canonical_submit_composite_onboarding(...)
+  repeated MessageSignature request_signatures = 30;
+}
+
+message SubmitCompositeOnboardingSignaturesResponse {
+  bool success = 1;
+  string message = 2;
+  OnboardingStatus status = 3;
+  string party_id = 4;
+  bool awaiting_external_hosts = 5;
+  optional bytes ptp_proposal_tx_hash = 6;
+  uint32 ptp_serial = 7;
+}
+
+// --- Topology Inspection, Key Rotation & Multi-Hosting (authenticated via 1h session JWT + request_signature) ---
+
+message GetPartyTopologyStateRequest {
+  string party_id = 1;
+  MessageSignature request_signature = 30;
+}
+
+message GetPartyTopologyStateResponse {
+  string party_id = 1;
+  string synchronizer_id = 2;
+  string silvana_participant_uid = 3;
+  uint32 dnd_serial = 4;
+  repeated string root_owner_fingerprints = 5;
+  uint32 root_threshold = 6;
+  uint32 ptp_serial = 7;
+  uint32 confirmation_threshold = 8;
+  repeated HostingTarget hosts = 9;
+  repeated PublicKeyDescriptor operational_keys = 10;
+  uint32 operational_threshold = 11;
+  repeated PreparedTopologyTx pending_proposals = 12;
+  int64 ledger_end_offset = 13;
+}
+
+message PrepareKeyRotationRequest {
+  string party_id = 1;
+  RotationTarget target = 2;
+  repeated PublicKeyDescriptor new_keys = 3;
+  uint32 new_threshold = 4;
+  MessageSignature request_signature = 30;
+}
+
+message PrepareKeyRotationResponse {
+  uint32 current_serial = 1;
+  uint32 next_serial = 2;
+  repeated PreparedTopologyTx topology_transactions = 3;
+}
+
+message ExecuteKeyRotationRequest {
+  string party_id = 1;
+  RotationTarget target = 2;
+  uint32 expected_serial = 3;
+  repeated PublicKeyDescriptor new_keys = 4;
+  uint32 new_threshold = 5;
+  repeated SignedTopologyTx signed_transactions = 6;
+  MessageSignature request_signature = 30;
+}
+
+message ExecuteKeyRotationResponse {
+  bool success = 1;
+  uint32 active_dnd_serial = 2;
+  uint32 active_ptp_serial = 3;
+  string message = 4;
+}
+
+message PrepareHostingUpdateRequest {
+  string party_id = 1;
+  HostingUpdateKind kind = 2;
+  optional HostingTarget target_host = 3;
+  uint32 confirmation_threshold = 4;
+  bool onboarding_flag = 5;
+  MessageSignature request_signature = 30;
+}
+
+message PrepareHostingUpdateResponse {
+  uint32 current_serial = 1;
+  uint32 next_serial = 2;
+  int64 begin_offset_exclusive = 3;
+  PreparedTopologyTx topology_transaction = 4;
+}
+
+message SubmitHostingProposalRequest {
+  string party_id = 1;
+  bool is_proposal = 2;
+  uint32 expected_serial = 3;
+  SignedTopologyTx signed_transaction = 4;
+  MessageSignature request_signature = 30;
+}
+
+message SubmitHostingProposalResponse {
+  bool success = 1;
+  bool effective = 2;
+  uint32 serial = 3;
+  bytes tx_hash = 4;
+  int64 begin_offset_exclusive = 5;
+  string message = 6;
+}
+
+message ExportHostingAcsRequest {
+  string party_id = 1;
+  string target_participant_uid = 2;
+  int64 begin_offset_exclusive = 3;
+  MessageSignature request_signature = 30;
+}
+
+message ExportHostingAcsResponse {
+  bytes acs_snapshot_gzip = 1;
+  string sha256_hex = 2;
+  uint64 byte_len = 3;
+}

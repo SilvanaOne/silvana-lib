@@ -18,6 +18,7 @@ export * from "./proto/silvana/ledger/v1/recurring_pb.js";
 export * from "./proto/silvana/ledger/v1/multicall_pb.js";
 export * from "./proto/silvana/ledger/v1/lock_pb.js";
 export * from "./proto/silvana/ledger/v1/faucet_pb.js";
+export * from "./proto/silvana/ledger/v1/party_topology_pb.js";
 
 import { DAppProviderService } from "./proto/silvana/ledger/v1/service_pb.js";
 import {

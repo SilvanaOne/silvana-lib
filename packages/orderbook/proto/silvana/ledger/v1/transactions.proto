@@ -104,18 +104,27 @@ message PrepareTransactionResponse {
 
 message ExecuteTransactionRequest {
   string transaction_id = 1;    // From PrepareTransactionResponse
-  string signature = 2;         // Base64-encoded 64-byte Ed25519 or DER ECDSA P-384 signature of the hash (Canton multihash; UNTOUCHED)
+  string signature = 2;         // Base64-encoded 64-byte Ed25519, DER ECDSA P-384, or 3309B ML-DSA-65 signature of the hash (single-key)
 
   // Echoed verbatim from PrepareTransactionResponse.fees_json so the server
   // can verify the cloud-agent authorized this exact fee schedule.
   string fees_json = 3;
 
+  // Multi-key / composite party signatures over the Canton prepared transaction hash
+  // (e.g., 2-of-2 P-384 DER + ML-DSA-65 CONCAT with explicit per-key `signed_by` fingerprints).
+  // When non-empty, supersedes singular `signature`.
+  repeated CantonSignature party_signatures = 4;
+
   // Message-level signature from cloud agent over the existing canonical
-  // (transaction_id, signature). MUST NOT cover fees_json.
+  // (transaction_id, signature) or canonical_execute_request_v2 when party_signatures is non-empty.
+  // MUST NOT cover fees_json.
   MessageSignature request_signature = 30;
-  // Separate Ed25519 or ECDSA P-384 signature over canonical_tx_fees_authorization(party_id,
-  // transaction_id, fees_json), authorizing the off-chain prepaid traffic fee debit.
+  // Separate Ed25519, ECDSA P-384, or ML-DSA-65 signature over canonical_tx_fees_authorization(party_id,
+  // transaction_id, fees_json), authorizing the off-chain prepaid traffic fee debit (single-key).
   MessageSignature fees_authorization = 31;
+  // Multi-key / composite fee-debit authorizations over canonical_tx_fees_authorization
+  // (e.g., 2-of-2 P-384 + ML-DSA-65 operational signatures). When non-empty, supersedes `fees_authorization`.
+  repeated MessageSignature fees_authorizations = 32;
 }
 
 message ExecuteTransactionResponse {

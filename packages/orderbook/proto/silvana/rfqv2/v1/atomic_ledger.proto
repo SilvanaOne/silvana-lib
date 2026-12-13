@@ -3,6 +3,7 @@ syntax = "proto3";
 package silvana.rfqv2.v1;
 
 import "silvana/rfqv2/v1/rfqv2.proto";
+import "silvana/ledger/v1/common.proto";
 import "silvana/ledger/v1/control.proto";
 
 option go_package = "github.com/SilvanaOne/canton-agent/proto;rfqv2";
@@ -160,10 +161,12 @@ message PrepareAtomicTransactionResponse {
 
 message ExecuteAtomicTransactionRequest {
   string transaction_id = 1;
-  string signature = 2;                   // base64 64-byte Ed25519 or DER ECDSA P-384 signature over the Canton multihash
+  string signature = 2;                   // base64 64-byte Ed25519, DER ECDSA P-384, or 3309B ML-DSA-65 signature (single-key)
   string fees_json = 3;                   // echoed verbatim from prepare
+  repeated silvana.ledger.v1.CantonSignature party_signatures = 4; // multi-key / composite 2-of-2 party signatures
   AtomicMessageSignature request_signature = 30;
   AtomicMessageSignature fees_authorization = 31;
+  repeated AtomicMessageSignature fees_authorizations = 32; // multi-key / composite 2-of-2 fee authorizations
 }
 
 message ExecuteAtomicTransactionResponse {

@@ -57,6 +57,7 @@ message ExecutePayFeeRequest {
   MessageSignature request_signature = 30;      // covers (proposal_id, fee_type, fees_json, session_id)
   MessageSignature fees_authorization = 31;     // covers canonical_pay_fee_authorization(party,
                                                 // session_id, proposal_id, fee_type, fees_json)
+  repeated MessageSignature fees_authorizations = 32; // multi-key / composite 2-of-2 fee authorizations
 }
 
 message ExecutePayFeeResponse {

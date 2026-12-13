@@ -10,6 +10,7 @@ import "silvana/ledger/v1/preapproval.proto";  // GetPreapprovalsRequest/Respons
 import "silvana/ledger/v1/dvp.proto";          // GetSettlementContractsRequest/Response
 import "silvana/ledger/v1/faucet.proto";       // FaucetRequest/FaucetResponse
 import "silvana/ledger/v1/pay_fee.proto";      // PreparePayFee/ExecutePayFee request/response
+import "silvana/ledger/v1/party_topology.proto"; // Composite onboarding, key rotation & multi-hosting
 import "silvana/rfqv2/v1/atomic_ledger.proto"; // Atomic DVP prepare/execute/contracts (rev 3: shared tunnel)
 
 option go_package = "github.com/SilvanaOne/canton-agent/proto;ledger";
@@ -75,6 +76,14 @@ message BridgeResponse {
     GetPartyHoldingsResponse     get_party_holdings = 34;
     GetUsdcxPackageSupportResponse get_usdcx_package_support = 35;
     BridgeScanProxyResponse      scan_proxy = 36;
+    RegisterCompositeAgentResponse register_composite_agent = 37;
+    SubmitCompositeOnboardingSignaturesResponse submit_composite_onboarding_signatures = 38;
+    GetPartyTopologyStateResponse get_party_topology_state = 39;
+    PrepareKeyRotationResponse   prepare_key_rotation = 40;
+    ExecuteKeyRotationResponse   execute_key_rotation = 41;
+    PrepareHostingUpdateResponse prepare_hosting_update = 42;
+    SubmitHostingProposalResponse submit_hosting_proposal = 43;
+    ExportHostingAcsResponse     export_hosting_acs = 44;
   }
 }
 
@@ -135,6 +144,14 @@ message BridgeRequest {
     GetPartyHoldingsRequest      get_party_holdings = 33;
     GetUsdcxPackageSupportRequest get_usdcx_package_support = 34;
     BridgeScanProxyRequest       scan_proxy = 35;
+    RegisterCompositeAgentRequest register_composite_agent = 36;
+    SubmitCompositeOnboardingSignaturesRequest submit_composite_onboarding_signatures = 37;
+    GetPartyTopologyStateRequest get_party_topology_state = 38;
+    PrepareKeyRotationRequest    prepare_key_rotation = 39;
+    ExecuteKeyRotationRequest    execute_key_rotation = 40;
+    PrepareHostingUpdateRequest  prepare_hosting_update = 41;
+    SubmitHostingProposalRequest submit_hosting_proposal = 42;
+    ExportHostingAcsRequest      export_hosting_acs = 43;
   }
 }
 

@@ -9,6 +9,7 @@ import "silvana/ledger/v1/preapproval.proto";  // GetPreapprovalsRequest/Respons
 import "silvana/ledger/v1/dvp.proto";          // GetSettlementContractsRequest/Response
 import "silvana/ledger/v1/faucet.proto";       // FaucetRequest/FaucetResponse
 import "silvana/ledger/v1/pay_fee.proto";      // PreparePayFee/ExecutePayFee request/response
+import "silvana/ledger/v1/party_topology.proto"; // Composite onboarding, key rotation & multi-hosting
 
 option go_package = "github.com/SilvanaOne/canton-agent/proto;ledger";
 
@@ -106,4 +107,16 @@ service DAppProviderService {
   // signature; ledger re-computes, verifies, debits off-chain via
   // PrepaidTrafficStore::record_fee_debits.
   rpc ExecutePayFee(ExecutePayFeeRequest) returns (ExecutePayFeeResponse);
+
+  // === Composite Party Onboarding, Key Rotation & Multi-Hosting RPCs ===
+
+  rpc RegisterCompositeAgent(RegisterCompositeAgentRequest) returns (RegisterCompositeAgentResponse);
+  rpc SubmitCompositeOnboardingSignatures(SubmitCompositeOnboardingSignaturesRequest)
+      returns (SubmitCompositeOnboardingSignaturesResponse);
+  rpc GetPartyTopologyState(GetPartyTopologyStateRequest) returns (GetPartyTopologyStateResponse);
+  rpc PrepareKeyRotation(PrepareKeyRotationRequest) returns (PrepareKeyRotationResponse);
+  rpc ExecuteKeyRotation(ExecuteKeyRotationRequest) returns (ExecuteKeyRotationResponse);
+  rpc PrepareHostingUpdate(PrepareHostingUpdateRequest) returns (PrepareHostingUpdateResponse);
+  rpc SubmitHostingProposal(SubmitHostingProposalRequest) returns (SubmitHostingProposalResponse);
+  rpc ExportHostingAcs(ExportHostingAcsRequest) returns (ExportHostingAcsResponse);
 }
