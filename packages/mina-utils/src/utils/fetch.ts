@@ -2,9 +2,11 @@ import {
   PublicKey,
   Field,
   Mina,
+  TokenId,
   fetchAccount,
   checkZkappTransaction,
 } from "o1js";
+import { isLocalBlockchain } from "./mina.js";
 import { sleep } from "./utils.js";
 
 /**
@@ -21,6 +23,18 @@ export async function fetchMinaAccount(params: {
   force?: boolean;
 }) {
   const { publicKey, tokenId, force = false } = params;
+  if (isLocalBlockchain()) {
+    // The local blockchain is in memory, there is nothing to fetch
+    const address =
+      typeof publicKey === "string"
+        ? PublicKey.fromBase58(publicKey)
+        : publicKey;
+    const token =
+      typeof tokenId === "string" ? TokenId.fromBase58(tokenId) : tokenId;
+    return Mina.hasAccount(address, token)
+      ? { account: Mina.getAccount(address, token), error: undefined }
+      : { account: undefined };
+  }
   const timeout = 1000 * 60 * 3; // 3 minutes
   let attempt = 0;
   const startTime = Date.now();

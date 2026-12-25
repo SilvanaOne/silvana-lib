@@ -7,6 +7,7 @@ export {
   getNetworkIdHash,
   getCurrentNetwork,
   getDeployer,
+  isLocalBlockchain,
 };
 
 import {
@@ -55,6 +56,11 @@ function getCurrentNetwork(): MinaNetworkInstance {
     throw new Error("Network is not initialized");
   }
   return currentNetwork;
+}
+
+/** Returns true after `initBlockchain({ chain: "mina:local" })`. */
+function isLocalBlockchain(): boolean {
+  return currentNetwork?.network.chainId === "mina:local";
 }
 
 function getDeployer(): Mina.TestPublicKey | undefined {
@@ -182,7 +188,7 @@ async function initBlockchain(params: {
  * @returns the account balance
  */
 async function accountBalance(address: PublicKey): Promise<UInt64> {
-  await fetchAccount({ publicKey: address });
+  if (!isLocalBlockchain()) await fetchAccount({ publicKey: address });
   if (Mina.hasAccount(address)) return Mina.getBalance(address);
   else return UInt64.from(0);
 }

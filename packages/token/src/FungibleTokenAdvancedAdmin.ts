@@ -172,11 +172,11 @@ export class FungibleTokenAdvancedAdmin
       this.address,
       adminTokenId
     );
-    tokenUpdate.account.balance.requireBetween(
+    tokenUpdate.value.account.balance.requireBetween(
       UInt64.zero,
       maxAdditionalSupply
     );
-    tokenUpdate.balance.addInPlace(amount);
+    tokenUpdate.value.balance.addInPlace(amount);
     this.self.approve(tokenUpdate);
 
     const whitelist = this.whitelist.getAndRequireEquals();
@@ -204,18 +204,18 @@ export class FungibleTokenAdvancedAdmin
       address,
       adminTokenId
     );
-    trackMintUpdate.account.balance.requireBetween(
+    trackMintUpdate.value.account.balance.requireBetween(
       UInt64.zero,
       maxMintAmount.sub(amount)
     );
-    trackMintUpdate.balance.addInPlace(amount);
+    trackMintUpdate.value.balance.addInPlace(amount);
     this.self.approve(trackMintUpdate);
 
     // This conditional account update will be created only if admin signature is required
     const adminSignatureUpdate = AccountUpdate.createIf(
       adminData.requireAdminSignatureForMint,
       this.adminPublicKey.getAndRequireEquals()
-    );
+    ).value;
     adminSignatureUpdate.requireSignature();
     adminSignatureUpdate.body.useFullCommitment = Bool(true);
 

@@ -5,12 +5,12 @@
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
-    "@bufbuild/protobuf": "^2.12.0",
-    "@connectrpc/connect": "^2.1.1"
+    "@bufbuild/protobuf": "^2.17.0",
+    "@connectrpc/connect": "^2.4.2"
   },
   "peerDependencies": {
-    "@connectrpc/connect-node": "^2.1.1",
-    "@connectrpc/connect-web": "^2.1.1"
+    "@connectrpc/connect-node": "^2.4.2",
+    "@connectrpc/connect-web": "^2.4.2"
   },
   "peerDependenciesMeta": {
     "@connectrpc/connect-node": {
@@ -21,15 +21,14 @@
     }
   },
   "devDependencies": {
-    "@noble/ed25519": "^3.1.0",
-    "@types/node": "^25.9.1",
-    "dotenv": "^17.4.2",
-    "esbuild": "^0.28.0",
+    "@noble/ed25519": "^3.3.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=26"
   },
   "exports": {
     "types": "./dist/node/index.d.ts",
@@ -71,7 +70,7 @@
     "proto": "npm run proto:ledger && npm run proto:orderbook && npm run proto:pricing && npm run proto:news && npm run proto:settlement && npm run proto:rfqv2",
     "build": "rm -rf dist && tsc && tsc --build tsconfig.web.json && node build-cjs.js",
     "release": "npm publish --access public",
-    "test": "NODE_NO_WARNINGS=1 node --loader=ts-node/esm --enable-source-maps -r dotenv/config --require dotenv/config --env-file=.env --test"
+    "test": "NODE_NO_WARNINGS=1 node --loader=ts-node/esm --enable-source-maps --env-file-if-exists=.env --test"
   },
   "type": "module",
   "types": "./dist/node/index.d.ts"

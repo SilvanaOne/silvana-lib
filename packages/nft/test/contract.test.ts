@@ -7,7 +7,6 @@ import {
   AccountUpdate,
   UInt32,
   Bool,
-  Cache,
   UInt64,
   fetchLastBlock,
   PublicKey,
@@ -71,16 +70,14 @@ import {
   PublicKeyOption,
 } from "@silvana-one/upgradable";
 import { processArguments } from "./helpers/utils.js";
+import { compile } from "./helpers/compile.js";
 import { checkValidatorsList } from "./helpers/validators.js";
 import { randomMetadata } from "./helpers/metadata.js";
 import { Whitelist, Storage, OffChainList } from "@silvana-one/storage";
 
-let { chain, useAdvancedAdmin, approveTransfer, noLog } = processArguments();
+let { chain, proofsEnabled, useAdvancedAdmin, approveTransfer, noLog } = processArguments();
 const networkId = chain === "mina:mainnet" ? "mainnet" : "devnet";
-const expectedTxStatus =
-  chain === "zeko:testnet" || chain === "zeko:alphanet"
-    ? "pending"
-    : "included";
+const expectedTxStatus = "included";
 const vk = nftVerificationKeys[networkId].vk;
 
 const { TestPublicKey } = Mina;
@@ -94,7 +91,6 @@ let AdvancedAdminVk: VerificationKey;
 let upgradeAuthorityVk: VerificationKey;
 let validatorsVotingVk: VerificationKey;
 let offerVk: VerificationKey;
-const cache: Cache = Cache.FileSystem("./cache");
 const zkNFTKey = TestPublicKey.random();
 const zkCollectionKey = TestPublicKey.random();
 const zkAdminKey = TestPublicKey.random();
@@ -172,12 +168,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
   }
 
   it("should initialize a blockchain", async () => {
-    if (
-      chain === "mina:devnet" ||
-      chain === "zeko:testnet" ||
-      chain === "mina:mainnet" ||
-      chain === "zeko:alphanet"
-    ) {
+    if (chain === "mina:devnet" || chain === "mina:mainnet") {
       await initBlockchain({ chain });
       admin = TestPublicKey.fromBase58(TEST_ACCOUNTS[0].privateKey);
       users = TEST_ACCOUNTS.slice(1).map((account) =>
@@ -187,6 +178,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
       const { keys } = await initBlockchain({
         chain,
         deployersNumber: NUMBER_OF_USERS + 2,
+        proofsEnabled,
       });
       faucet = TestPublicKey(keys[0].key);
       admin = TestPublicKey(keys[1].key);
@@ -195,6 +187,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
       const { keys } = await initBlockchain({
         chain,
         deployersNumber: NUMBER_OF_USERS + 2,
+        proofsEnabled,
       });
 
       faucet = TestPublicKey(keys[0].key);
@@ -374,7 +367,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
   it("should compile NFT Contract", async () => {
     console.log("compiling...");
     console.time("compiled NFTContract");
-    const { verificationKey } = await NFT.compile({ cache });
+    const verificationKey = await compile(NFT, "NFT");
     nftContractVk = verificationKey;
     console.timeEnd("compiled NFTContract");
     assert.strictEqual(nftContractVk.hash.toJSON(), vk.NFT.hash);
@@ -383,7 +376,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
 
   it("should compile Admin", { skip: useAdvancedAdmin }, async () => {
     console.time("compiled Admin");
-    const { verificationKey } = await NFTAdmin.compile({ cache });
+    const verificationKey = await compile(NFTAdmin);
     adminVk = verificationKey;
     console.timeEnd("compiled Admin");
     console.log("Admin vk hash:", adminVk.hash.toJSON());
@@ -391,9 +384,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
 
   it("should compile AdvancedAdmin", { skip: !useAdvancedAdmin }, async () => {
     console.time("compiled AdvancedAdmin");
-    const { verificationKey } = await NFTAdvancedAdmin.compile({
-      cache,
-    });
+    const verificationKey = await compile(NFTAdvancedAdmin);
     AdvancedAdminVk = verificationKey;
     console.timeEnd("compiled AdvancedAdmin");
     console.log("AdvancedAdmin vk hash:", AdvancedAdminVk.hash.toJSON());
@@ -404,11 +395,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
     { skip: !useAdvancedAdmin },
     async () => {
       console.time("compiled UpgradeAuthority");
-      const { verificationKey } = await VerificationKeyUpgradeAuthority.compile(
-        {
-          cache,
-        }
-      );
+      const verificationKey = await compile(VerificationKeyUpgradeAuthority);
       upgradeAuthorityVk = verificationKey;
       console.timeEnd("compiled UpgradeAuthority");
       console.log(
@@ -423,7 +410,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
     { skip: !useAdvancedAdmin },
     async () => {
       console.time("compiled ValidatorsVoting");
-      const { verificationKey } = await ValidatorsVoting.compile({ cache });
+      const verificationKey = await compile(ValidatorsVoting);
       validatorsVotingVk = verificationKey;
       console.timeEnd("compiled ValidatorsVoting");
       console.log(
@@ -435,7 +422,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
 
   it("should compile Collection", async () => {
     console.time("compiled Collection");
-    const { verificationKey } = await Collection.compile({ cache });
+    const verificationKey = await compile(Collection);
     collectionVk = verificationKey;
     console.timeEnd("compiled Collection");
     console.log("Collection vk hash:", collectionVk.hash.toJSON());
@@ -443,16 +430,14 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
 
   it("should compile nft ZkProgram", async () => {
     console.time("compiled NFTProgram");
-    nftProgramVk = (await NFTProgram.compile({ cache })).verificationKey;
+    nftProgramVk = await compile(NFTProgram);
     console.timeEnd("compiled NFTProgram");
     console.log("NFTProgram vk hash:", nftProgramVk.hash.toJSON());
   });
 
   it("should compile Offer Contract", async () => {
     console.time("compiled Offer Contract");
-    const { verificationKey } = await NonFungibleTokenOfferContract.compile({
-      cache,
-    });
+    const verificationKey = await compile(NonFungibleTokenOfferContract);
     offerVk = verificationKey;
     console.timeEnd("compiled Offer Contract");
     console.log("Offer Contract vk hash:", offerVk.hash.toJSON());
@@ -460,9 +445,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
 
   it("should compile Bid Contract", async () => {
     console.time("compiled Bid Contract");
-    const { verificationKey } = await NonFungibleTokenBidContract.compile({
-      cache,
-    });
+    const verificationKey = await compile(NonFungibleTokenBidContract);
     const bidVk = verificationKey;
     console.timeEnd("compiled Bid Contract");
     console.log("Bid Contract vk hash:", bidVk.hash.toJSON());
@@ -509,7 +492,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
 
       const validatorState = new ValidatorsState({
         chainId:
-          ChainId[chain === "mina:devnet" ? "mina:devnet" : "zeko:devnet"],
+          ChainId["mina:devnet"],
         root: validatorsList.root,
         count: UInt32.from(validatorsCount),
       });
@@ -560,8 +543,6 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
     const slot =
       chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko:testnet" || chain === "zeko:alphanet"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     const expiry = slot.add(UInt32.from(1_000_000n));
     console.log("expiry", expiry.toBigint());
@@ -675,8 +656,6 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
     const slot =
       chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko:testnet" || chain === "zeko:alphanet"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     const expiry = slot.add(UInt32.from(1_000_000n));
     console.log("expiry", expiry.toBigint());
@@ -702,10 +681,6 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
           fee: UInt64.from(10_000_000_000),
           storage: Storage.fromString(ipfsHash),
         });
-        if (chain === "zeko:testnet" || chain === "zeko:alphanet") {
-          const au = AccountUpdate.createSigned(creator);
-          au.balance.addInPlace(900_000_000n);
-        }
       }
     );
     await tx.prove();
@@ -933,10 +908,6 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
           UInt64.from(5_000_000_000),
           UInt64.from(1000)
         );
-        if (chain === "zeko:testnet" || chain === "zeko:alphanet") {
-          const au = AccountUpdate.createSigned(buyer);
-          au.balance.addInPlace(900_000_000n);
-        }
       }
     );
     await tx.prove();
@@ -1567,7 +1538,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
       });
       const validatorState = new ValidatorsState({
         chainId:
-          ChainId[chain === "mina:devnet" ? "mina:devnet" : "zeko:devnet"],
+          ChainId["mina:devnet"],
         root: map.root,
         count: UInt32.from(data.validatorsCount),
       });
@@ -1611,7 +1582,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
         decisionType: ValidatorDecisionType["updateDatabase"],
         contractAddress: upgradeAuthority,
         chainId:
-          ChainId[chain === "mina:devnet" ? "mina:devnet" : "zeko:devnet"],
+          ChainId["mina:devnet"],
         validators: validatorState,
         upgradeDatabase: new UpgradeDatabaseState({
           root: db.root,
@@ -1687,7 +1658,8 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
           proofs[i]
         );
         proof = mergedProof.proof;
-        const ok = await verify(mergedProof.proof, validatorsVotingVk);
+        const ok =
+          !proofsEnabled || (await verify(mergedProof.proof, validatorsVotingVk));
         if (!ok) {
           throw new Error("calculateValidatorsProof: Proof is not valid");
         }

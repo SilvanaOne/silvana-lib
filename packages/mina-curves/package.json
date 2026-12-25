@@ -5,17 +5,16 @@
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
-    "tslib": "^2.8.1"
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@types/node": "^25.9.1",
-    "dotenv": "^17.4.2",
-    "esbuild": "^0.28.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=26"
   },
   "exports": {
     "types": "./dist/node/index.d.ts",
@@ -41,7 +40,6 @@
   ],
   "license": "Apache-2.0",
   "main": "dist/web/index.js",
-  "peerDependencies": {},
   "publishConfig": {
     "access": "public"
   },
@@ -50,7 +48,7 @@
     "build": "rm -rf dist && tsc --build tsconfig.node.json && tsc --build tsconfig.web.json && node build-cjs.js",
     "login": "npm login",
     "release": "npm publish --access public",
-    "test": "NODE_NO_WARNINGS=1 node --loader=ts-node/esm --enable-source-maps -r dotenv/config --require dotenv/config --env-file=.env --test",
+    "test": "NODE_NO_WARNINGS=1 node --loader=ts-node/esm --enable-source-maps --env-file-if-exists=.env --test",
     "signature": "npm run test ./test/signature.test.ts"
   },
   "type": "module",

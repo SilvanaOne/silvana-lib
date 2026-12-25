@@ -5,18 +5,18 @@
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
-    "tslib": "^2.8.1"
+    "tslib": "^2.9.1"
   },
   "devDependencies": {
     "@silvana-one/api": "1.2.24",
     "@silvana-one/storage": "1.2.24",
-    "@types/node": "^25.9.1",
-    "esbuild": "^0.28.0",
-    "o1js": "2.15.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "o1js": "3.1.0",
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=26"
   },
   "exports": {
     "types": "./dist/node/index.d.ts",
@@ -49,14 +49,15 @@
   "peerDependencies": {
     "@silvana-one/api": "1.2.24",
     "@silvana-one/storage": "1.2.24",
-    "o1js": "2.15.0"
+    "o1js": "3.1.0"
   },
   "publishConfig": {
     "access": "public"
   },
   "repository": "SilvanaOne/silvana-lib.git",
   "scripts": {
-    "build": "rm -rf dist && tsc && tsc --build tsconfig.web.json && node build-cjs.js",
+    "build": "rm -rf dist && tsc && tsc --build tsconfig.web.json && node build-cjs.js && node ../../scripts/portable-types.mjs",
+    "prepack": "node ../../scripts/portable-types.mjs",
     "release": "npm publish --access public"
   },
   "type": "module",

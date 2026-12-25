@@ -2,14 +2,17 @@
   "compilerOptions": {
     "rootDir": ".",
     "outDir": "./dist",
-    "baseUrl": ".", // affects where output files end up
     "paths": {
-      "@silvana-one/*": ["packages/*/src"]
+      "@silvana-one/*": ["./packages/*/src"],
+      // lets declarations name internal o1js types, see scripts/portable-types.mjs
+      "node_modules/o1js/*": ["./node_modules/o1js/*"]
     },
     "composite": true,
     "target": "ESNext",
     "module": "NodeNext", // allow top-level await
     "moduleResolution": "NodeNext", // comply with node + "type": "module"
+
+    "types": ["node"], // TypeScript 6 no longer includes all @types packages by itself
 
     "experimentalDecorators": true, // needed for decorators
     "emitDecoratorMetadata": true, // needed for decorators
@@ -38,26 +41,5 @@
     "experimentalSpecifierResolution": "node",
     "transpileOnly": true,
     "esm": true
-  },
-  "typedocOptions": {
-    "entryPoints": [
-      "packages/api/src/index.ts",
-      "packages/token/src/index.ts",
-      "packages/nft/src/index.ts",
-      "packages/abi/src/index.ts",
-      "packages/upgradable/src/index.ts",
-      "packages/storage/src/index.ts"
-    ],
-    "out": "docs",
-    "plugin": ["typedoc-plugin-markdown"],
-    "excludeExternals": true,
-    "sourceLinkTemplate": "https://github.com/zkcloudworker/silvana-one-lib/blob/main/{path}#L{line}",
-    "outputFileStrategy": "members",
-    "useCodeBlocks": true,
-    "flattenOutputFiles": true,
-    "hideGroupHeadings": true,
-    "expandObjects": true,
-    "expandParameters": true,
-    "mergeReadme": false
   }
 }

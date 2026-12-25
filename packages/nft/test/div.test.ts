@@ -23,47 +23,37 @@ const randomUInt64 = () => {
 
 describe("Test mulDiv", async () => {
   it("should use mulDiv", async () => {
-    let count = 0;
     for (let i = 0; i < NUMBER_OF_ITERATIONS; i++) {
       const value = randomUInt64();
       const multiplier = randomUInt64();
       const denominator = randomUInt64();
 
-      try {
-        const expectedValue =
-          (value.toBigInt() * multiplier.toBigInt()) / denominator.toBigInt();
-        const expectedRemainder =
-          (value.toBigInt() * multiplier.toBigInt()) % denominator.toBigInt();
-        if (expectedValue > max) {
-          count++;
-          continue;
-        }
-        const result = mulDiv({ value, multiplier, denominator });
-        assert.strictEqual(result.result.toBigInt(), expectedValue);
-        assert.strictEqual(result.remainder.toBigInt(), expectedRemainder);
-        assert.strictEqual(result.result.toBigInt() <= max, true);
-        assert.strictEqual(
-          result.remainder.toBigInt() < denominator.toBigInt(),
-          true
+      const product = value.toBigInt() * multiplier.toBigInt();
+      const expectedValue = product / denominator.toBigInt();
+      const expectedRemainder = product % denominator.toBigInt();
+      const message = `${value} * ${multiplier} / ${denominator}`;
+      if (expectedValue > max) {
+        assert.throws(
+          () => mulDiv({ value, multiplier, denominator }),
+          message
         );
-        assert.strictEqual(
-          result.remainder.toBigInt() < denominator.toBigInt(),
-          true
-        );
-      } catch (e) {
-        console.log(e);
-        console.log({
-          value: value.toBigInt(),
-          multiplier: multiplier.toBigInt(),
-          denominator: denominator.toBigInt(),
-          max: max,
-          expectedValue:
-            (value.toBigInt() * multiplier.toBigInt()) / denominator.toBigInt(),
-          expectedRemainder:
-            (value.toBigInt() * multiplier.toBigInt()) % denominator.toBigInt(),
-        });
+        continue;
       }
+      const { result, remainder } = mulDiv({ value, multiplier, denominator });
+      assert.strictEqual(result.toBigInt(), expectedValue, message);
+      assert.strictEqual(remainder.toBigInt(), expectedRemainder, message);
     }
-    //console.log("count", count);
+  });
+
+  it("should reject a division by zero", async () => {
+    assert.throws(
+      () =>
+        mulDiv({
+          value: UInt64.one,
+          multiplier: UInt64.one,
+          denominator: UInt64.zero,
+        }),
+      /division by zero/
+    );
   });
 });

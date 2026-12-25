@@ -6,7 +6,6 @@ import {
   Field,
   AccountUpdate,
   UInt32,
-  Cache,
   UInt64,
   fetchLastBlock,
   PublicKey,
@@ -48,12 +47,13 @@ import {
 } from "../src/index.js";
 
 import { processArguments } from "./helpers/utils.js";
+import { compile } from "./helpers/compile.js";
 import { randomMetadata } from "./helpers/metadata.js";
 import { Storage, UInt64Option, createIpfsURL } from "@silvana-one/storage";
 
-let { chain, readOnly, noLog } = processArguments();
-const networkId = chain === "mainnet" ? "mainnet" : "devnet";
-const expectedTxStatus = chain === "zeko" ? "pending" : "included";
+let { chain, proofsEnabled, readOnly, noLog } = processArguments();
+const networkId = chain === "mina:mainnet" ? "mainnet" : "devnet";
+const expectedTxStatus = "included";
 const vk = nftVerificationKeys[networkId].vk;
 
 const { TestPublicKey } = Mina;
@@ -188,7 +188,6 @@ let nftContractVk: VerificationKey;
 let nftProgramVk: VerificationKey;
 let collectionVk: VerificationKey;
 let adminVk: VerificationKey;
-const cache: Cache = Cache.FileSystem("./cache");
 const zkNFTKey = TestPublicKey.random();
 const zkCollectionKey = TestPublicKey.random();
 const zkAdminKey = TestPublicKey.random();
@@ -234,23 +233,26 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
   }
 
   it("should initialize a blockchain", async () => {
-    if (
-      chain === "devnet" ||
-      chain === "zeko" ||
-      chain === "mainnet" ||
-      chain === "zeko:alphanet"
-    ) {
-      await initBlockchain(chain);
+    if (chain === "mina:devnet" || chain === "mina:mainnet") {
+      await initBlockchain({ chain });
       admin = TestPublicKey.fromBase58(TEST_ACCOUNTS[0].privateKey);
       users = TEST_ACCOUNTS.slice(1).map((account) =>
         TestPublicKey.fromBase58(account.privateKey)
       );
-    } else if (chain === "local") {
-      const { keys } = await initBlockchain(chain, NUMBER_OF_USERS + 2);
+    } else if (chain === "mina:local") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: NUMBER_OF_USERS + 2,
+        proofsEnabled,
+      });
       admin = TestPublicKey(keys[1].key);
       users = keys.slice(2);
-    } else if (chain === "lightnet") {
-      const { keys } = await initBlockchain(chain, NUMBER_OF_USERS + 2);
+    } else if (chain === "mina:lightnet") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: NUMBER_OF_USERS + 2,
+        proofsEnabled,
+      });
 
       admin = TestPublicKey(keys[1].key);
       users = keys.slice(2);
@@ -292,7 +294,7 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
   it("should compile NFT Contract", async () => {
     console.log("compiling...");
     console.time("compiled NFTContract");
-    const { verificationKey } = await NFT.compile({ cache });
+    const verificationKey = await compile(NFT, "NFT");
     nftContractVk = verificationKey;
     console.timeEnd("compiled NFTContract");
     assert.strictEqual(nftContractVk.hash.toJSON(), vk.NFT.hash);
@@ -302,13 +304,13 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
   it("should compile Color Game", async () => {
     console.log("compiling...");
     console.time("compiled Color Game");
-    await ColorGame.compile({ cache });
+    await compile(ColorGame);
     console.timeEnd("compiled Color Game");
   });
 
   it("should compile Admin", async () => {
     console.time("compiled Admin");
-    const { verificationKey } = await NFTAdmin.compile({ cache });
+    const verificationKey = await compile(NFTAdmin);
     adminVk = verificationKey;
     console.timeEnd("compiled Admin");
     console.log("Admin vk hash:", adminVk.hash.toJSON());
@@ -316,7 +318,7 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
 
   it("should compile Collection", async () => {
     console.time("compiled Collection");
-    const { verificationKey } = await Collection.compile({ cache });
+    const verificationKey = await compile(Collection);
     collectionVk = verificationKey;
     console.timeEnd("compiled Collection");
     console.log("Collection vk hash:", collectionVk.hash.toJSON());
@@ -324,7 +326,7 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
 
   it("should compile nft ZkProgram", async () => {
     console.time("compiled NFTProgram");
-    nftProgramVk = (await NFTGameProgram.compile({ cache })).verificationKey;
+    nftProgramVk = await compile(NFTGameProgram);
     console.timeEnd("compiled NFTProgram");
     console.log("NFTProgram vk hash:", nftProgramVk.hash.toJSON());
   });
@@ -340,10 +342,8 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
       throw new Error("IPFS hash is undefined");
     }
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     const expiry = slot.add(UInt32.from(1_000_000n));
     console.log("expiry", expiry.toBigint());
@@ -462,10 +462,8 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
     await fetchMinaAccount({ publicKey: zkAdminKey, force: true });
     owner = users[1];
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     const expiry = slot.add(UInt32.from(1_000_000n));
     console.log("expiry", expiry.toBigint());
@@ -498,10 +496,6 @@ describe(`NFT ZkProgram tests: ${chain} ${readOnly ? "read-only " : ""}${
         });
         AccountUpdate.fundNewAccount(creator, 1);
         await colorGameContract.deploy({});
-        if (chain === "zeko") {
-          const au = AccountUpdate.createSigned(creator);
-          au.balance.addInPlace(900_000_000n);
-        }
       }
     );
     await tx.prove();

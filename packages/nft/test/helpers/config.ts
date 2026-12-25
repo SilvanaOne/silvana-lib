@@ -1,102 +1,42 @@
-export const TEST_ACCOUNTS = [
-  {
-    privateKey: process.env.TEST_ACCOUNT_1_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_1_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_2_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_2_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_3_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_3_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_4_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_4_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_5_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_5_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_6_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_6_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_7_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_7_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_8_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_8_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_9_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_9_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_10_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_10_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_11_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_11_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_12_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_12_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_13_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_13_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_14_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_14_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_15_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_15_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_16_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_16_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_17_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_17_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_18_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_18_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_19_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_19_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_20_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_20_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_21_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_21_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_22_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_22_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_23_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_23_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_24_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_24_PUBLIC_KEY!,
-  },
-  {
-    privateKey: process.env.TEST_ACCOUNT_25_PRIVATE_KEY!,
-    publicKey: process.env.TEST_ACCOUNT_25_PUBLIC_KEY!,
-  },
-];
+import { readFileSync } from "node:fs";
+import { PrivateKey } from "o1js";
+
+export interface TestAccount {
+  privateKey: string;
+  publicKey: string;
+}
+
+/** The suites use up to 12 accounts besides the ones the local chain provides. */
+const NUMBER_OF_ACCOUNTS = 25;
+
+/**
+ * Accounts for the tests.
+ * - `mina:local` and `mina:lightnet`: new random keys for every run. The tests top them up themselves.
+ * - other chains: funded accounts from the JSON file named in TEST_KEYS_FILE.
+ *   Keep that file in a gitignored folder. Format: `{ "accounts": [{ "privateKey", "publicKey" }] }`.
+ */
+function loadTestAccounts(): TestAccount[] {
+  const chain = process.env.CHAIN ?? "mina:local";
+  if (chain === "mina:local" || chain === "mina:lightnet") {
+    return Array.from({ length: NUMBER_OF_ACCOUNTS }, () => {
+      const privateKey = PrivateKey.random();
+      return {
+        privateKey: privateKey.toBase58(),
+        publicKey: privateKey.toPublicKey().toBase58(),
+      };
+    });
+  }
+  const file = process.env.TEST_KEYS_FILE;
+  if (!file) throw new Error(`TEST_KEYS_FILE is required for ${chain}`);
+  const { accounts } = JSON.parse(readFileSync(file, "utf8")) as {
+    accounts: TestAccount[];
+  };
+  if (!Array.isArray(accounts) || accounts.length === 0)
+    throw new Error("TEST_KEYS_FILE has no accounts");
+  return accounts.map(({ privateKey, publicKey }) => ({
+    privateKey,
+    publicKey,
+  }));
+}
+
+export const TEST_ACCOUNTS = loadTestAccounts();

@@ -1,4 +1,3 @@
-import chalk from "chalk";
 import { sleep } from "@silvana-one/mina-utils";
 import { LocalCloud, LocalStorage } from "../local/local.js";
 import { zkCloudWorker, Cloud, JobData, config } from "@silvana-one/prover";
@@ -417,11 +416,12 @@ export class zkCloudWorkerClient {
         if (printedLogs.includes(log) === false) {
           printedLogs.push(log);
           if (printLogs) {
-            // replace all occurrences of "error" with red color
-            const text = log.replace(/error/gi, (matched) =>
-              chalk.red(matched)
+            // in a terminal, print all occurrences of "error" in red
+            const isTerminal =
+              typeof process !== "undefined" && process.stdout?.isTTY === true;
+            console.log(
+              isTerminal ? log.replace(/error/gi, "\x1b[31m$&\x1b[39m") : log
             );
-            console.log(text);
           }
         }
       });

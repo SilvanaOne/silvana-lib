@@ -253,10 +253,11 @@ class ValidatorsDecision extends Struct({
     return [this.message, ...ValidatorsDecision.toFields(this)];
   }
 
+  /** Returns the JSON that `Nullifier.fromJSON()` accepts. */
   createJsonNullifier(params: {
     network: "mainnet" | "testnet";
     privateKey: PrivateKey;
-  }) {
+  }): Parameters<typeof Nullifier.fromJSON>[0] {
     const { network, privateKey } = params;
     const minaSigner = new MinaSigner({ network });
     const message = this.createNullifierMessage();

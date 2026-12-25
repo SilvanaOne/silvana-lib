@@ -1,7 +1,12 @@
 import { CanonicalBlockchain } from "@silvana-one/api";
+import { useLocalIpfs } from "./ipfs.js";
+
+const CHAINS = ["mina:local", "mina:lightnet", "mina:devnet"];
 
 export function processArguments(): {
   chain: CanonicalBlockchain;
+  /** PROOFS=false runs the contract logic on mina:local without creating proofs. */
+  proofsEnabled: boolean;
   useAdvancedAdmin: boolean;
   useLocalCloudWorker: boolean;
   withdraw: boolean;
@@ -28,17 +33,16 @@ export function processArguments(): {
   const transfer = process.env.TRANSFER === "true";
   const sell = process.env.SELL === "true";
   const buy = process.env.BUY === "true";
-  if (
-    chainName !== "mina:local" &&
-    chainName !== "mina:devnet" &&
-    chainName !== "mina:lightnet" &&
-    chainName !== "zeko:testnet" &&
-    chainName !== "zeko:alphanet"
-  )
-    throw new Error("Invalid chain name");
+  if (!CHAINS.includes(chainName))
+    throw new Error(`CHAIN is "${chainName}", use ${CHAINS.join(", ")}`);
+  const proofsEnabled = process.env.PROOFS !== "false";
+  if (!proofsEnabled && chainName !== "mina:local")
+    throw new Error("PROOFS=false works only on mina:local");
+  if (chainName !== "mina:devnet") useLocalIpfs();
 
   return {
     chain: chainName as CanonicalBlockchain,
+    proofsEnabled,
     useAdvancedAdmin: useAdvancedAdmin === "true",
     useLocalCloudWorker,
     withdraw: withdraw === "true",

@@ -289,8 +289,11 @@ export function AuctionFactory(params: {
       );
       const sender = this.sender.getUnconstrained();
       const senderUpdate = AccountUpdate.createSigned(sender);
-      // if there is no bidder, this AccountUpdate will be ignored, similar to AccountUpdate.createIf()
-      const returnUpdate = AccountUpdate.create(auction.bidder);
+      // the first bid has no previous bidder to repay
+      const returnUpdate = AccountUpdate.createIf(
+        auction.bidder.isEmpty().not(),
+        auction.bidder
+      ).value;
       senderUpdate.body.useFullCommitment = Bool(true);
       returnUpdate.body.useFullCommitment = Bool(true);
       // return the previous bidder's bid
@@ -525,7 +528,10 @@ export function AuctionFactory(params: {
         UInt32.MAXINT()
       );
       const bidAmount = this.bidAmount.getAndRequireEquals();
-      const bidderUpdate = AccountUpdate.create(auction.bidder);
+      const bidderUpdate = AccountUpdate.createIf(
+        auction.bidder.isEmpty().not(),
+        auction.bidder
+      ).value;
       bidderUpdate.balance.addInPlace(bidAmount);
       this.balance.subInPlace(bidAmount);
       bidderUpdate.body.useFullCommitment = Bool(true);

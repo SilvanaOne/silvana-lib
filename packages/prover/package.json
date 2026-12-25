@@ -5,17 +5,16 @@
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
-    "chalk": "^4.1.2",
     "@silvana-one/api": "1.2.24"
   },
   "devDependencies": {
     "@silvana-one/api": "1.2.24",
-    "@types/node": "^25.9.1",
-    "esbuild": "^0.28.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=26"
   },
   "exports": {
     "types": "./dist/node/index.d.ts",

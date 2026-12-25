@@ -7,7 +7,6 @@ import {
   AccountUpdate,
   UInt32,
   Bool,
-  Cache,
   UInt64,
   fetchLastBlock,
   PublicKey,
@@ -57,10 +56,11 @@ import {
   ValidatorsVoting,
 } from "@silvana-one/upgradable";
 import { processArguments } from "./helpers/utils.js";
+import { compile } from "./helpers/compile.js";
 import { randomMetadata } from "./helpers/metadata.js";
 import { Whitelist, Storage, sleep } from "@silvana-one/storage";
 
-let { chain, useAdvancedAdmin, withdraw, noLog, approveTransfer, shares } =
+let { chain, proofsEnabled, useAdvancedAdmin, withdraw, noLog, approveTransfer, shares } =
   processArguments();
 
 if (approveTransfer) {
@@ -70,8 +70,8 @@ if (approveTransfer) {
 let local: Awaited<ReturnType<typeof Mina.LocalBlockchain>>;
 let name = "NFT";
 
-const networkId = chain === "mainnet" ? "mainnet" : "devnet";
-const expectedTxStatus = chain === "zeko" ? "pending" : "included";
+const networkId = chain === "mina:mainnet" ? "mainnet" : "devnet";
+const expectedTxStatus = "included";
 const vk = nftVerificationKeys[networkId].vk;
 
 const { TestPublicKey } = Mina;
@@ -89,7 +89,6 @@ let offerVk: VerificationKey;
 let tokenVk: VerificationKey;
 let tokenAdminVk: VerificationKey;
 let sharesVk: VerificationKey;
-const cache: Cache = Cache.FileSystem("./cache");
 const zkNFTKey = TestPublicKey.random();
 const zkCollectionKey = TestPublicKey.random();
 const zkAdminKey = TestPublicKey.random();
@@ -248,22 +247,30 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
   }
 
   it("should initialize a blockchain", async () => {
-    if (chain === "devnet" || chain === "zeko" || chain === "mainnet") {
-      await initBlockchain(chain);
+    if (chain === "mina:devnet" || chain === "mina:mainnet") {
+      await initBlockchain({ chain });
       admin = TestPublicKey.fromBase58(TEST_ACCOUNTS[0].privateKey);
       users = TEST_ACCOUNTS.slice(1).map((account) =>
         TestPublicKey.fromBase58(account.privateKey)
       );
-    } else if (chain === "local") {
-      const { keys } = await initBlockchain(chain, NUMBER_OF_USERS + 2);
+    } else if (chain === "mina:local") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: NUMBER_OF_USERS + 2,
+        proofsEnabled,
+      });
       local = Mina.activeInstance as Awaited<
         ReturnType<typeof Mina.LocalBlockchain>
       >;
       faucet = TestPublicKey(keys[0].key);
       admin = TestPublicKey(keys[1].key);
       users = keys.slice(2);
-    } else if (chain === "lightnet") {
-      const { keys } = await initBlockchain(chain, NUMBER_OF_USERS + 2);
+    } else if (chain === "mina:lightnet") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: NUMBER_OF_USERS + 2,
+        proofsEnabled,
+      });
 
       faucet = TestPublicKey(keys[0].key);
       admin = TestPublicKey(keys[1].key);
@@ -288,7 +295,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.log("Token admin contract address:", zkTokenAdminKey.toBase58());
     console.log("Shares NFT owner contract address:", zkSharesKey.toBase58());
 
-    if (chain === "local" || chain === "lightnet") {
+    if (chain === "mina:local" || chain === "mina:lightnet") {
       await fetchMinaAccount({ publicKey: faucet, force: true });
       let nonce = Number(Mina.getAccount(faucet).nonce.toBigint());
       let txs: (
@@ -378,7 +385,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
   it("should compile NFT Contract", async () => {
     console.log("compiling...");
     console.time("compiled NFTContract");
-    const { verificationKey } = await NFT.compile({ cache });
+    const verificationKey = await compile(NFT, "NFT");
     nftContractVk = verificationKey;
     console.timeEnd("compiled NFTContract");
     assert.strictEqual(nftContractVk.hash.toJSON(), vk.NFT.hash);
@@ -387,7 +394,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
 
   it("should compile Admin", async () => {
     console.time("compiled Admin");
-    const { verificationKey } = await Admin.compile({ cache });
+    const verificationKey = await compile(Admin);
     adminVk = verificationKey;
     console.timeEnd("compiled Admin");
     console.log("Admin vk hash:", adminVk.hash.toJSON());
@@ -395,7 +402,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
 
   it("should compile Shares Admin", async () => {
     console.time("compiled Shares Admin");
-    const { verificationKey } = await SharesAdmin.compile({ cache });
+    const verificationKey = await compile(SharesAdmin);
     sharesAdminVk = verificationKey;
     console.timeEnd("compiled Shares Admin");
     console.log("Shares Admin vk hash:", sharesAdminVk.hash.toJSON());
@@ -408,11 +415,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     { skip: !useAdvancedAdmin },
     async () => {
       console.time("compiled UpgradeAuthority");
-      const { verificationKey } = await VerificationKeyUpgradeAuthority.compile(
-        {
-          cache,
-        }
-      );
+      const verificationKey = await compile(VerificationKeyUpgradeAuthority);
       upgradeAuthorityVk = verificationKey;
       console.timeEnd("compiled UpgradeAuthority");
       console.log(
@@ -424,7 +427,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
 
   it("should compile Collection", async () => {
     console.time("compiled Collection");
-    const { verificationKey } = await Collection.compile({ cache });
+    const verificationKey = await compile(Collection);
     collectionVk = verificationKey;
     console.timeEnd("compiled Collection");
     console.log("Collection vk hash:", collectionVk.hash.toJSON());
@@ -435,7 +438,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     { skip: !shares || withdraw },
     async () => {
       console.time("compiled Shares Collection");
-      const { verificationKey } = await SharesCollection.compile({ cache });
+      const verificationKey = await compile(SharesCollection);
       sharesCollectionVk = verificationKey;
       console.timeEnd("compiled Shares Collection");
       console.log(
@@ -452,9 +455,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
 
   it("should compile Auction Contract", async () => {
     console.time("compiled Auction Contract");
-    const { verificationKey } = await NonFungibleTokenAuctionContract.compile({
-      cache,
-    });
+    const verificationKey = await compile(NonFungibleTokenAuctionContract);
     offerVk = verificationKey;
     console.timeEnd("compiled Auction Contract");
     console.log("Auction Contract vk hash:", offerVk.hash.toJSON());
@@ -462,7 +463,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
 
   it("should compile Token Admin Contract", { skip: !shares }, async () => {
     console.time("compiled Token Admin Contract");
-    const { verificationKey } = await NFTSharesAdmin.compile({ cache });
+    const verificationKey = await compile(NFTSharesAdmin);
     tokenAdminVk = verificationKey;
     console.timeEnd("compiled Token Admin Contract");
     console.log("Token Admin Contract vk hash:", tokenAdminVk.hash.toJSON());
@@ -470,7 +471,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
 
   it("should compile Token Contract", { skip: !shares }, async () => {
     console.time("compiled Token Contract");
-    const { verificationKey } = await FungibleToken.compile({ cache });
+    const verificationKey = await compile(FungibleToken);
     tokenVk = verificationKey;
     console.timeEnd("compiled Token Contract");
     console.log("Token Contract vk hash:", tokenVk.hash.toJSON());
@@ -478,7 +479,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
 
   it("should compile Shares Owner Contract", { skip: !shares }, async () => {
     console.time("compiled Shares Owner Contract");
-    const { verificationKey } = await NFTSharesOwner.compile({ cache });
+    const verificationKey = await compile(NFTSharesOwner);
     sharesVk = verificationKey;
     console.timeEnd("compiled Shares Owner Contract");
     console.log("Shares Owner Contract vk hash:", sharesVk.hash.toJSON());
@@ -489,7 +490,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     { skip: !shares || withdraw },
     async () => {
       console.time("compiled Shares Approval Contract");
-      const { verificationKey } = await NFTSharesOwner2.compile({ cache });
+      const verificationKey = await compile(NFTSharesOwner2);
       sharesApprovalVk = verificationKey;
       console.timeEnd("compiled Shares Approval Contract");
       console.log(
@@ -509,7 +510,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     { skip: !useAdvancedAdmin },
     async () => {
       console.time("compiled ValidatorsVoting");
-      const { verificationKey } = await ValidatorsVoting.compile({ cache });
+      const verificationKey = await compile(ValidatorsVoting);
       validatorsVotingVk = verificationKey;
       console.timeEnd("compiled ValidatorsVoting");
       console.log(
@@ -559,7 +560,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
       }
 
       const validatorState = new ValidatorsState({
-        chainId: ChainId[chain === "devnet" ? "mina:devnet" : "zeko:devnet"],
+        chainId: ChainId["mina:devnet"],
         root: validatorsList.root,
         count: UInt32.from(validatorsCount),
       });
@@ -611,10 +612,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     }
     name = nftName;
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     const expiry = slot.add(UInt32.from(1_000_000n));
     console.log("expiry", expiry.toBigint());
@@ -736,10 +735,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     await fetchMinaAccount({ publicKey: zkAdminKey, force: true });
     owner = creator;
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     const expiry = slot.add(UInt32.from(1_000_000n));
     console.log("expiry", expiry.toBigint());
@@ -877,14 +874,12 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     }
     const { name } = nft;
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
     const auctionEndTime = slot.add(
-      UInt32.from((shares ? 20 : 10) * (chain === "lightnet" ? 2 : 1))
+      UInt32.from((shares ? 20 : 10) * (chain === "mina:lightnet" ? 2 : 1))
     );
     console.log("auctionEndTime", auctionEndTime.toBigint());
 
@@ -906,7 +901,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
           auctioneer,
           transferFee: UInt64.from(1_000_000_000),
           saleFee: UInt32.from(15_000),
-          withdrawPeriod: UInt32.from(chain === "local" ? 1000 : 2),
+          withdrawPeriod: UInt32.from(chain === "mina:local" ? 1000 : 2),
         });
       }
     );
@@ -1042,10 +1037,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     await fetchMinaAccount({ publicKey: buyer, force: true });
     await fetchMinaAccount({ publicKey: zkAuctionKey, force: true });
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
 
@@ -1095,10 +1088,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.log("buyer", buyer.toBase58());
     console.log("zkTokenKey", zkTokenKey.toBase58());
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
 
@@ -1155,10 +1146,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     await fetchMinaAccount({ publicKey: buyer, force: true });
     await fetchMinaAccount({ publicKey: zkAuctionKey, force: true });
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
 
@@ -1208,10 +1197,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.log("buyer", buyer.toBase58());
     console.log("zkTokenKey", zkTokenKey.toBase58());
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
 
@@ -1275,15 +1262,13 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
       : auctionEndTime;
 
     let slot = (
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis
     ).toBigint();
     console.log("slot", slot);
     while (slot <= endSlot.toBigint() + 1n) {
-      if (chain === "local") {
+      if (chain === "mina:local") {
         local.incrementGlobalSlot(withdraw ? 3500 : 100);
         slot += withdraw ? 3500n : 100n;
       } else {
@@ -1366,10 +1351,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     await fetchMinaAccount({ publicKey: zkAuctionKey, force: true });
     console.log("Auction balance", await accountBalanceMina(zkAuctionKey));
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
 
@@ -1475,10 +1458,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     await fetchMinaAccount({ publicKey: zkAuctionKey, force: true });
     console.log("Auction balance", await accountBalanceMina(zkAuctionKey));
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
 
@@ -1532,10 +1513,8 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     const balance = auctionContract.account.balance.get();
     console.log("Auction balance", await accountBalanceMina(zkAuctionKey));
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
 

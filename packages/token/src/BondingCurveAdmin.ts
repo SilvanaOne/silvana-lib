@@ -22,7 +22,7 @@ import {
 import {
   FungibleTokenAdminBase,
   FungibleTokenContract,
-} from "@silvana-one/token";
+} from "./FungibleTokenContract.js";
 
 /**
  * Default bonding curve:

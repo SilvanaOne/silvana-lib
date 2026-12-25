@@ -6,7 +6,6 @@ import {
   Field,
   AccountUpdate,
   UInt32,
-  Cache,
   UInt64,
   fetchLastBlock,
   PublicKey,
@@ -22,16 +21,16 @@ import {
 import { TEST_ACCOUNTS } from "./helpers/config.js";
 import { BulletinBoard } from "../src/index.js";
 import { processArguments } from "./helpers/utils.js";
+import { compile } from "./helpers/compile.js";
 
-let { chain, noLog } = processArguments();
-const networkId = chain === "mainnet" ? "mainnet" : "devnet";
-const expectedTxStatus = chain === "zeko" ? "pending" : "included";
+let { chain, proofsEnabled, noLog } = processArguments();
+const networkId = chain === "mina:mainnet" ? "mainnet" : "devnet";
+const expectedTxStatus = "included";
 
 const { TestPublicKey } = Mina;
 type TestPublicKey = Mina.TestPublicKey;
 
 let bbContractVk: VerificationKey;
-const cache: Cache = Cache.FileSystem("./cache");
 const zkBulletinBoardKey = TestPublicKey.random();
 
 const zkBulletinBoard = new BulletinBoard(zkBulletinBoardKey);
@@ -55,16 +54,24 @@ describe(`Bulletin Board contract tests: ${chain} ${
   }
 
   it("should initialize a blockchain", async () => {
-    if (chain === "devnet" || chain === "zeko" || chain === "mainnet") {
-      await initBlockchain(chain);
+    if (chain === "mina:devnet" || chain === "mina:mainnet") {
+      await initBlockchain({ chain });
       admin = TestPublicKey.fromBase58(TEST_ACCOUNTS[0].privateKey);
       user = TestPublicKey.fromBase58(TEST_ACCOUNTS[1].privateKey);
-    } else if (chain === "local") {
-      const { keys } = await initBlockchain(chain, 2);
+    } else if (chain === "mina:local") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: 2,
+        proofsEnabled,
+      });
       admin = TestPublicKey(keys[0].key);
       user = TestPublicKey(keys[1].key);
-    } else if (chain === "lightnet") {
-      const { keys } = await initBlockchain(chain, 2);
+    } else if (chain === "mina:lightnet") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: 2,
+        proofsEnabled,
+      });
       admin = TestPublicKey(keys[0].key);
       user = TestPublicKey(keys[1].key);
     }
@@ -95,7 +102,7 @@ describe(`Bulletin Board contract tests: ${chain} ${
   it("should compile BulletinBoard Contract", async () => {
     console.log("compiling...");
     console.time("compiled BulletinBoardContract");
-    const { verificationKey } = await BulletinBoard.compile({ cache });
+    const verificationKey = await compile(BulletinBoard);
     bbContractVk = verificationKey;
     console.timeEnd("compiled BulletinBoardContract");
   });

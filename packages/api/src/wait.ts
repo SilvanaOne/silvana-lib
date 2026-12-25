@@ -9,7 +9,10 @@ export async function waitForProofs(
   console.log("Waiting for job result...");
   while (errorCount < 100 && Date.now() - startTime < 1000 * 60 * 10) {
     try {
-      const jobResults = (await getProof({ body: { jobId } })).data;
+      const { data: jobResults, error, response } = await getProof({
+        body: { jobId },
+      });
+      if (!response) throw error; // the request itself failed
       const jobStatus = jobResults?.jobStatus;
 
       if (
@@ -46,7 +49,10 @@ export async function waitForTransaction(
     Date.now() - startTime < timeout
   ) {
     try {
-      const result = (await txStatus({ body: { hash } })).data;
+      const { data: result, error, response } = await txStatus({
+        body: { hash },
+      });
+      if (!response) throw error; // the request itself failed
       status = result?.status ?? "pending";
       if (status === "failed") {
         throw new Error(

@@ -6,7 +6,6 @@ import {
   Field,
   AccountUpdate,
   UInt32,
-  Cache,
   UInt64,
   fetchLastBlock,
   PublicKey,
@@ -31,12 +30,13 @@ import {
 } from "../src/index.js";
 import { Storage } from "@silvana-one/storage";
 import { processArguments } from "./helpers/utils.js";
+import { compile } from "./helpers/compile.js";
 import { randomMetadata } from "./helpers/metadata.js";
 
-let { chain, approveTransfer, noLog } = processArguments();
+let { chain, proofsEnabled, approveTransfer, noLog } = processArguments();
 const NUMBER_OF_NFTS = 3;
-const networkId = chain === "mainnet" ? "mainnet" : "devnet";
-const expectedTxStatus = chain === "zeko" ? "pending" : "included";
+const networkId = chain === "mina:mainnet" ? "mainnet" : "devnet";
+const expectedTxStatus = "included";
 const vk = nftVerificationKeys[networkId].vk;
 
 const { TestPublicKey } = Mina;
@@ -46,7 +46,6 @@ let nftContractVk: VerificationKey;
 let nftProgramVk: VerificationKey;
 let collectionVk: VerificationKey;
 let adminVk: VerificationKey;
-const cache: Cache = Cache.FileSystem("./cache");
 const zkCollectionKey = TestPublicKey.random();
 const zkAdminKey = TestPublicKey.random();
 
@@ -90,15 +89,23 @@ describe(`NFT mint tests: ${chain} ${approveTransfer ? "approve " : ""}${
   }
 
   it("should initialize a blockchain", async () => {
-    if (chain === "devnet" || chain === "zeko" || chain === "mainnet") {
-      await initBlockchain(chain);
+    if (chain === "mina:devnet" || chain === "mina:mainnet") {
+      await initBlockchain({ chain });
       admin = TestPublicKey.fromBase58(TEST_ACCOUNTS[0].privateKey);
-    } else if (chain === "local") {
-      const { keys } = await initBlockchain(chain, 2);
+    } else if (chain === "mina:local") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: 2,
+        proofsEnabled,
+      });
       faucet = TestPublicKey(keys[0].key);
       admin = TestPublicKey(keys[1].key);
-    } else if (chain === "lightnet") {
-      const { keys } = await initBlockchain(chain, 2);
+    } else if (chain === "mina:lightnet") {
+      const { keys } = await initBlockchain({
+        chain,
+        deployersNumber: 2,
+        proofsEnabled,
+      });
 
       faucet = TestPublicKey(keys[0].key);
       admin = TestPublicKey(keys[1].key);
@@ -109,7 +116,7 @@ describe(`NFT mint tests: ${chain} ${approveTransfer ? "approve " : ""}${
     console.log("Collection contract address:", zkCollectionKey.toBase58());
     console.log("Admin contract address:", zkAdminKey.toBase58());
 
-    if (chain === "local" || chain === "lightnet") {
+    if (chain === "mina:local" || chain === "mina:lightnet") {
       await fetchMinaAccount({ publicKey: faucet, force: true });
       let nonce = Number(Mina.getAccount(faucet).nonce.toBigint());
       let txs: (
@@ -179,7 +186,7 @@ describe(`NFT mint tests: ${chain} ${approveTransfer ? "approve " : ""}${
   it("should compile NFT Contract", async () => {
     console.log("compiling...");
     console.time("compiled NFTContract");
-    const { verificationKey } = await NFT.compile({ cache });
+    const verificationKey = await compile(NFT, "NFT");
     nftContractVk = verificationKey;
     console.timeEnd("compiled NFTContract");
     assert.strictEqual(nftContractVk.hash.toJSON(), vk.NFT.hash);
@@ -188,7 +195,7 @@ describe(`NFT mint tests: ${chain} ${approveTransfer ? "approve " : ""}${
 
   it("should compile Admin", async () => {
     console.time("compiled Admin");
-    const { verificationKey } = await NFTAdmin.compile({ cache });
+    const verificationKey = await compile(NFTAdmin);
     adminVk = verificationKey;
     console.timeEnd("compiled Admin");
     console.log("Admin vk hash:", adminVk.hash.toJSON());
@@ -196,7 +203,7 @@ describe(`NFT mint tests: ${chain} ${approveTransfer ? "approve " : ""}${
 
   it("should compile Collection", async () => {
     console.time("compiled Collection");
-    const { verificationKey } = await Collection.compile({ cache });
+    const verificationKey = await compile(Collection);
     collectionVk = verificationKey;
     console.timeEnd("compiled Collection");
     console.log("Collection vk hash:", collectionVk.hash.toJSON());
@@ -213,10 +220,8 @@ describe(`NFT mint tests: ${chain} ${approveTransfer ? "approve " : ""}${
       throw new Error("IPFS hash is undefined");
     }
     const slot =
-      chain === "local"
+      chain === "mina:local"
         ? Mina.currentSlot()
-        : chain === "zeko"
-        ? UInt32.zero
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     const expiry = slot.add(UInt32.from(1000000000));
     const masterNFT = new MintParams({
@@ -299,10 +304,8 @@ describe(`NFT mint tests: ${chain} ${approveTransfer ? "approve " : ""}${
       await fetchMinaAccount({ publicKey: zkCollectionKey, force: true });
       await fetchMinaAccount({ publicKey: zkAdminKey, force: true });
       const slot =
-        chain === "local"
+        chain === "mina:local"
           ? Mina.currentSlot()
-          : chain === "zeko"
-          ? UInt32.zero
           : (await fetchLastBlock()).globalSlotSinceGenesis;
       const expiry = slot.add(UInt32.from(100000));
       const tx = await Mina.transaction(

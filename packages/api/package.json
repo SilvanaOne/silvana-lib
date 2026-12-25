@@ -5,13 +5,13 @@
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "devDependencies": {
-    "@hey-api/openapi-ts": "^0.97.3",
-    "@types/node": "^25.9.1",
-    "esbuild": "^0.28.0",
+    "@hey-api/openapi-ts": "0.99.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=26"
   },
   "exports": {
     "types": "./dist/node/index.d.ts",
@@ -48,9 +48,8 @@
   "repository": "SilvanaOne/silvana-lib.git",
   "scripts": {
     "build": "rm -rf dist && tsc && tsc --build tsconfig.web.json && node build-cjs.js",
-    "generate": "npm run validate && openapi-ts && rm src/client/index.ts && node replace-import.cjs && npm run build",
-    "release": "npm publish --access public",
-    "validate": "swagger-cli validate open-api.yaml"
+    "generate": "openapi-ts && rm src/client/index.ts && node replace-import.cjs && npm run build",
+    "release": "npm publish --access public"
   },
   "type": "module",
   "types": "./dist/node/index.d.ts"

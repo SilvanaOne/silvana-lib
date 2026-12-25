@@ -11,50 +11,70 @@ npm run build
 
 ## Setup environment
 
-run
+The tests need Node 26 or later.
+
+Tests on the local network and on lightnet need no keys: they create their own accounts and use an in-memory replacement for IPFS.
+
+Tests on devnet need a Pinata key and funded accounts:
 
 ```sh
-cp packages/nft/.env.example packages/nft/.env
+mkdir -p data/mesa
+cp -n packages/nft/.env.example data/mesa/secrets.env
 ```
 
-Set the environment variables in the packages/nft/.env file for Pinata IPFS and Mina private keys, getting the values from the pinata.cloud
+Fill in the values. The `data` folder is ignored by git. To use a file in another place, set `ENV_FILE` to its absolute path.
 
+`TEST_KEYS_FILE` is the absolute path of a JSON file with funded devnet accounts:
+
+```json
+{ "accounts": [{ "privateKey": "EK...", "publicKey": "B62..." }] }
 ```
-PINATA_IPFS_GATEWAY=https://xxxxxx.mypinata.cloud/ipfs/
-PINATA_GATEWAY_TOKEN=ggY9...
-PINATA_JWT=eyJh...
 
-# Test accounts
-# Account 1
-TEST_ACCOUNT_1_PRIVATE_KEY=EK...
-TEST_ACCOUNT_1_PUBLIC_KEY=B62...
+The auction tests use 16 accounts, the contract tests 12, the zkprogram tests 7, the mint and bulletin board tests 2.
 
-# Account 2
-TEST_ACCOUNT_2_PRIVATE_KEY=EK...
-TEST_ACCOUNT_2_PUBLIC_KEY=B62...
-```
+100 MINA on every account are enough for all the runs of `npm run nft:devnet`. A run that breaks off can leave up to 30 MINA of an account in its contracts. On the local network and on lightnet the tests fill up the accounts themselves.
 
 ## Running tests
 
-Run the tests from root folder of the repo:
+Run the tests from the root folder of the repo.
 
 ### Local network
 
-Run one test:
+One suite:
 
 ```sh
 npm run nft:local:contract
 ```
 
-It will take 10-20 min depending on your CPU
-
-Run all tests:
+All suites with all combinations of their options:
 
 ```sh
 npm run nft:local
 ```
 
-The test will take approximately 2 hours to complete on Mac M2 Max. If you run out of memory during first three compilations of all contracts, just restart the test. As soon as prover keys are stored in the cache, memory requirements of o1js will be decreased and the test will go thru.
+A failed run does not stop the others. The failed ones are listed at the end.
+
+The first run compiles all contracts and needs the most memory. If it runs out of memory, start it again: the compiled keys are in the cache by then.
+
+To check only the logic of the contracts, turn the proofs off. A suite then takes a few minutes:
+
+```sh
+PROOFS=false npm run nft:local:contract
+```
+
+### Some of the combinations
+
+`contract`, `auction` and `zkprogram` run with every combination of their options. From the `packages/nft` folder:
+
+```sh
+npm run local:contract:matrix
+```
+
+| Variable       | Meaning                                                                                                   |
+| -------------- | --------------------------------------------------------------------------------------------------------- |
+| `RERUN=6`      | run only combination 6: 1-12 for `auction`, 1-4 for `contract`, 1-2 for `zkprogram`                       |
+| `JOBS=2`       | run two combinations at the same time, not on devnet; with proofs on, each one needs several GB of memory |
+| `PROOFS=false` | skip the proofs, local network only                                                                       |
 
 ### Lightnet network
 
@@ -63,18 +83,19 @@ zk lightnet start
 npm run nft:lightnet
 ```
 
-The test will take approximately 7 hours to complete on Mac M2 Max
-
 ### Devnet network
 
 ```sh
 npm run nft:devnet
 ```
 
-The test will take approximately one day to complete on Mac M2 Max. In case of the devnet node instability, some tests can fail and can be rerun by running from packages/nft folder
-`npm run devnet:auction:rerun`, setting the `RERUN` environment variable to the number of the test to rerun (1-16)
-`npm run devnet:contract:matrix`
-`npm run devnet:zkprogram:matrix`
+It takes about a day. The combinations run one by one, because they use the same accounts. If the devnet node is unstable, some of them can fail. They are listed at the end. Run each of them again with its number, from the `packages/nft` folder:
+
+```sh
+RERUN=6 npm run devnet:auction:matrix
+```
+
+`mint` and `bb` have no combinations. Run them again with `npm run devnet:mint` and `npm run devnet:bb`.
 
 ### Test coverage
 
