@@ -471,6 +471,9 @@ function CollectionFactory(params: {
           value: field,
         })
       );
+      // Mina accounts have 32 state fields, the NFT uses 8: set the other 24 to zero
+      for (let i = 8; i < 32; i++)
+        update.body.update.appState[i] = { isSome: Bool(true), value: Field(0) };
       const event = new MintEvent({
         initialState,
         address,
@@ -830,7 +833,7 @@ function CollectionFactory(params: {
       const senderUpdate = AccountUpdate.createIf(
         fee.equals(UInt64.zero).not().or(isFromEmpty),
         sender
-      );
+      ).value;
       senderUpdate.requireSignature();
       senderUpdate.body.useFullCommitment = Bool(true); // Prevent memo and fee change
       senderUpdate.account.balance.requireBetween(fee, UInt64.MAXINT());

@@ -66,7 +66,8 @@ class NFTStateStruct extends Struct({
     if (!account.zkapp?.appState) {
       throw new Error("Invalid zkApp account state");
     }
-    if (NFTStateStruct.sizeInFields() !== account.zkapp?.appState.length) {
+    const unused = account.zkapp.appState.slice(NFTStateStruct.sizeInFields());
+    if (unused.length !== 24 || unused.some((f) => f.toBigInt() !== 0n)) {
       throw new Error("Invalid NFTStateStruct size");
     }
     return NFTStateStruct.fromFields(account.zkapp?.appState);
