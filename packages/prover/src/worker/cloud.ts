@@ -5,7 +5,7 @@ import { TransactionMetadata } from "./transaction.js";
 /**
  * Interface for the deployer key pair
  * Used to get the public and private keys of the deployer for test networks only.
- * Devnet and Zeko are supported.
+ * Only devnet is supported.
  */
 export interface DeployerKeyPair {
   /** The public key of the deployer */
@@ -50,6 +50,8 @@ export interface CloudTransaction {
  * @param metadata the metadata, should be a string or serialized JSON
  * @param chain the blockchain network
  * @param isLocalCloud a boolean to check if the cloud is local or not
+ * @param env the environment variables of the agent
+ * @param cacheReadOnly true if the cache folder is shared with other jobs and must not be changed
  */
 export abstract class Cloud {
   readonly id: string;
@@ -67,6 +69,15 @@ export abstract class Cloud {
   readonly isLocalCloud: boolean;
 
   /**
+   * The environment variables of the agent. Read them from here when a job runs, not from `process.env`:
+   * the process can be shared with other agents. Undefined if the cloud does not support it.
+   */
+  readonly env?: Readonly<Record<string, string | undefined>>;
+
+  /** True if the cache folder is shared with other jobs and must not be changed. */
+  readonly cacheReadOnly?: boolean;
+
+  /**
    * Constructor for the Cloud class
    * @param params the parameters for the Cloud class
    * @param params.id the id of the user
@@ -82,6 +93,8 @@ export abstract class Cloud {
    * @param params.metadata the metadata, should be a string or serialized JSON
    * @param params.chain the blockchain network
    * @param params.isLocalCloud a boolean to check if the cloud is local or not
+   * @param params.env the environment variables of the agent
+   * @param params.cacheReadOnly true if the cache folder must not be changed
    */
   constructor(params: {
     id: string;
@@ -97,6 +110,8 @@ export abstract class Cloud {
     metadata?: string;
     isLocalCloud?: boolean;
     chain: CanonicalBlockchain;
+    env?: Record<string, string | undefined>;
+    cacheReadOnly?: boolean;
   }) {
     const {
       id,
@@ -112,6 +127,8 @@ export abstract class Cloud {
       metadata,
       isLocalCloud,
       chain,
+      env,
+      cacheReadOnly,
     } = params;
     this.id = id;
     this.jobId = jobId;
@@ -126,12 +143,19 @@ export abstract class Cloud {
     this.metadata = metadata;
     this.isLocalCloud = isLocalCloud ?? false;
     this.chain = chain;
+    // Not enumerable, so that the secrets do not get into a log together with the cloud
+    Object.defineProperty(this, "env", {
+      value: env && Object.freeze({ ...env }),
+      enumerable: false,
+      configurable: true, // a subclass can declare the property again
+    });
+    this.cacheReadOnly = cacheReadOnly;
   }
 
   /**
    * Abstract method to get the deployer key pair
    * Used to get the public and private keys of the deployer for test networks only
-   * Devnet and Zeko are supported
+   * Only devnet is supported
    * @returns the deployer key pair
    */
   abstract getDeployer(): Promise<DeployerKeyPair | undefined>;

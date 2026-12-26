@@ -77,7 +77,9 @@ export async function saveIndexedMerkleMap(params: {
   const ipfsHash = await pinJSON({
     data: json,
     name: filename,
-    keyvalues,
+    keyvalues:
+      keyvalues &&
+      Object.fromEntries(keyvalues.map(({ key, value }) => [key, value])),
     auth,
   });
   return ipfsHash;

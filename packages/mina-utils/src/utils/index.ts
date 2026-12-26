@@ -5,3 +5,4 @@ export * from "./fields.js";
 export * from "./fee.js";
 export * from "./mina.js";
 export * from "./utils.js";
+export * from "./cache.js";

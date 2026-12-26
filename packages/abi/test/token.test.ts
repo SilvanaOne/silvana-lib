@@ -2,15 +2,19 @@
 import { before, describe, it } from "node:test";
 import assert from "node:assert";
 import { Field, Mina, PrivateKey, PublicKey, TokenId } from "o1js";
+import { FungibleToken } from "@silvana-one/token";
 import {
   buildTokenLaunchTransaction,
   buildTokenTransaction,
   getContractInfo,
   getTokenSymbolAndAdmin,
+  preMesaContracts,
+  tokenBalance,
 } from "../src/index.js";
 import {
   assertInitialized,
   assertPermissions,
+  MISSING_SIGNATURE,
   rejects,
   startLocalChain,
   submit,
@@ -19,6 +23,7 @@ import {
   compileContracts,
   nonceOf,
   units,
+  withChangedContract,
   withExtraState,
   type OmitEach,
 } from "./helpers/builders.js";
@@ -292,6 +297,38 @@ describe("Token with the standard admin", () => {
     assert.strictEqual(info[1].totalSupply?.presentation, "2300");
   });
 
+  it("should not be read with a wrong address", async () => {
+    const address = token.address.toBase58();
+    const wrong = `${address.slice(0, -1)}${address.endsWith("1") ? "2" : "1"}`;
+    await rejects(
+      getContractInfo({ address: wrong, chain }),
+      "Invalid address"
+    );
+    await rejects(tokenBalance({ address: wrong }), "Invalid address");
+    await rejects(
+      tokenBalance({ address, tokenAddress: wrong }),
+      "Invalid token address"
+    );
+  });
+
+  it("should not be read, if it was deployed before the Mesa hard fork", async () => {
+    const [oldKeyHash] = Object.entries(preMesaContracts).find(
+      ([, name]) => name === "FungibleTokenClaimContract"
+    )!;
+    const { address } = token;
+    await rejects(
+      withChangedContract(
+        localChain,
+        address,
+        ({ verificationKey }) => {
+          verificationKey!.hash = Field(oldKeyHash);
+        },
+        () => getContractInfo({ address, chain })
+      ),
+      "FungibleTokenClaimContract was deployed before the Mesa hard fork"
+    );
+  });
+
   it("should not be read, if an unused state field is not zero", async () => {
     const { address, adminAddress } = token;
     const readers: (() => Promise<unknown>)[] = [
@@ -340,6 +377,62 @@ describe("Token with the advanced admin", () => {
       withExtraState(localChain, adminAddress, () => readToken(address)),
       "FungibleTokenAdvancedAdmin is not zero"
     );
+  });
+});
+
+describe("Token with the advanced admin and without a whitelist", () => {
+  const advanced = { adminContract: "advanced" } as const;
+  const mint = ({ execute }: Token, signers: PrivateKey[] = []) =>
+    execute(
+      alice,
+      { txType: "token:mint", to: alice.toBase58(), amount: units(1) },
+      signers
+    );
+
+  it("should not be minted by everybody", async () => {
+    const token = await launch({ ...advanced, canMint: "whitelist" });
+    await rejects(mint(token), "Cannot mint to non-whitelisted address");
+  });
+
+  it("should be minted with the signature of the admin, if it is required", async () => {
+    const token = await launch({
+      ...advanced,
+      canMint: "whitelist",
+      requireAdminSignatureForMint: true,
+    });
+    await rejects(mint(token), MISSING_SIGNATURE);
+    await mint(token, [creator.key]);
+    assert.strictEqual(balanceOf(alice, token.tokenId), units(1));
+  });
+
+  it("should not be minted, if the total supply is 0", async () => {
+    const token = await launch({
+      ...advanced,
+      canMint: "anyone",
+      totalSupply: 0,
+    });
+    await rejects(mint(token), "assertLessThanOrEqual");
+  });
+
+  it("should have no limit, if the total supply is null", async () => {
+    // JSON has no undefined, so a client may send null
+    const totalSupply = null as unknown as undefined;
+    const token = await launch({ ...advanced, canMint: "anyone", totalSupply });
+    await mint(token);
+    assert.strictEqual(balanceOf(alice, token.tokenId), units(1));
+  });
+});
+
+describe("Token without decimals", () => {
+  it("should have 0 decimals, and 9 if they are not set", async () => {
+    for (const [args, expected] of [
+      [{ decimals: 0 }, 0],
+      [{}, 9],
+    ] as const) {
+      const { address } = await launch({ adminContract: "standard", ...args });
+      const { decimals } = new FungibleToken(address);
+      assert.strictEqual(decimals.get().toNumber(), expected);
+    }
   });
 });
 

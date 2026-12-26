@@ -1,7 +1,7 @@
 // Every NFT transaction that the builders create, sent to a chain in memory.
-import { before, describe, it } from "node:test";
+import { before, describe, it, mock } from "node:test";
 import assert from "node:assert";
-import { Mina, PrivateKey, PublicKey, TokenId } from "o1js";
+import { Field, Mina, PrivateKey, PublicKey, TokenId } from "o1js";
 import { NFT, NFTData } from "@silvana-one/nft";
 import {
   buildNftCollectionLaunchTransaction,
@@ -9,6 +9,7 @@ import {
   buildNftTransaction,
   getContractInfo,
   getNftSymbolAndAdmin,
+  tokenVerificationKeys,
 } from "../src/index.js";
 import {
   assertPermissions,
@@ -21,6 +22,7 @@ import {
   compileContracts,
   nonceOf,
   units,
+  withChangedContract,
   withExtraState,
   type OmitEach,
 } from "./helpers/builders.js";
@@ -38,6 +40,23 @@ const metadataOf = (name: string) => ({
   description: `The description of ${name}`,
   traits: [{ key: "color", type: "string" as const, value: "blue" }],
 });
+
+/** The last slot in which each account update is valid. */
+const expiryOf = (tx: Mina.Transaction<false, false>) =>
+  tx.transaction.accountUpdates.map(({ body }) =>
+    body.preconditions.network.globalSlotSinceGenesis.value.upper.toString()
+  );
+
+/** Runs the body as if 150 slots have passed. The current slot of a local chain follows the clock. */
+async function later<T>(body: () => Promise<T>): Promise<T> {
+  const slot = Mina.currentSlot().add(150);
+  const currentSlot = mock.method(localChain, "currentSlot", () => slot);
+  try {
+    return await body();
+  } finally {
+    currentSlot.mock.restore();
+  }
+}
 
 describe("NFT collection", () => {
   const collectionKey = PrivateKey.random();
@@ -83,7 +102,7 @@ describe("NFT collection", () => {
   );
 
   it("should be launched", async () => {
-    const { tx, storage, metadataRoot } =
+    const { tx, request, storage, metadataRoot } =
       await buildNftCollectionLaunchTransaction({
         chain,
         args: {
@@ -103,6 +122,13 @@ describe("NFT collection", () => {
           },
         },
       });
+    // The prover builds the transaction again
+    const rebuilt = await later(() =>
+      buildNftCollectionLaunchTransaction({ chain, args: request })
+    );
+    assert.deepStrictEqual(expiryOf(rebuilt.tx), expiryOf(tx));
+    // It can wait for 5 hours, 200 slots of 90 seconds
+    localChain.setGlobalSlot(200);
     await submit(tx, [creator.key, collectionKey, adminKey]);
     assertUnusedState(collection, 8);
     assert.strictEqual(Mina.getAccount(collection).tokenSymbol, "TEST");
@@ -113,7 +139,7 @@ describe("NFT collection", () => {
   });
 
   it("should mint an NFT", async () => {
-    const { tx, collectionName, nftName } = await buildNftMintTransaction({
+    const mint = await buildNftMintTransaction({
       chain,
       args: {
         txType: "nft:mint",
@@ -128,6 +154,12 @@ describe("NFT collection", () => {
         },
       },
     });
+    const { tx, collectionName, nftName } = mint;
+    const rebuilt = await later(() =>
+      buildNftMintTransaction({ chain, args: mint.request })
+    );
+    assert.deepStrictEqual(expiryOf(rebuilt.tx), expiryOf(tx));
+    localChain.setGlobalSlot(200);
     await submit(tx, [creator.key, nftKey]);
     assert.deepStrictEqual(
       [collectionName, nftName],
@@ -209,6 +241,21 @@ describe("NFT collection", () => {
         getContractInfo({ address: nft, tokenId, chain })
       ),
       " of NFT is not zero"
+    );
+
+    // the same admin contract with the key of the advanced one
+    const { data, hash } = tokenVerificationKeys.devnet.vk.NFTAdvancedAdmin;
+    await rejects(
+      withChangedContract(
+        localChain,
+        contracts.NFTAdmin,
+        ({ appState, verificationKey }) => {
+          Object.assign(verificationKey!, { data, hash: Field(hash) });
+          appState[appState.length - 1] = Field(1);
+        },
+        read
+      ),
+      " of NFTAdvancedAdmin is not zero"
     );
   });
 });

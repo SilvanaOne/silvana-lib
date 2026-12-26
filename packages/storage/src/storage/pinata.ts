@@ -1,3 +1,13 @@
+/**
+ * Uploads JSON as a public file to IPFS, with Pinata.
+ *
+ * @param params.data - The content of the file.
+ * @param params.name - The name of the file in the Pinata account.
+ * @param params.keyvalues - The metadata of the file in the Pinata account, the values should be strings.
+ * @param params.auth - The JWT of Pinata with the permission to write files,
+ * PINATA_JWT from the environment by default.
+ * @returns The IPFS hash, undefined if the upload failed.
+ */
 export async function pinJSON(params: {
   data: string | object;
   name?: string;
@@ -20,24 +30,22 @@ export async function pinJSON(params: {
     );
 
   try {
-    const pinataData = {
-      pinataOptions: {
-        cidVersion: 1,
-      },
-      pinataMetadata: {
-        name,
-        keyvalues,
-      },
-      pinataContent: data,
-    };
+    const form = new FormData();
+    form.append("network", "public");
+    form.append("name", name);
+    form.append("keyvalues", JSON.stringify(keyvalues));
+    form.append(
+      "file",
+      new Blob([JSON.stringify(data)], { type: "application/json" }),
+      name
+    );
 
-    const res = await fetch("https://api.pinata.cloud/pinning/pinJSONToIPFS", {
+    const res = await fetch("https://uploads.pinata.cloud/v3/files", {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
         Authorization: "Bearer " + auth,
       },
-      body: JSON.stringify(pinataData),
+      body: form,
     });
 
     if (!res.ok) {
@@ -46,9 +54,7 @@ export async function pinJSON(params: {
 
     const responseData = await res.json();
     console.log("saveToIPFS result:", responseData);
-    return (
-      responseData as unknown as { IpfsHash: string | undefined } | undefined
-    )?.IpfsHash;
+    return (responseData as { data?: { cid?: string } } | undefined)?.data?.cid;
   } catch (error: any) {
     console.error("saveToIPFS error:", error?.message);
     return undefined;

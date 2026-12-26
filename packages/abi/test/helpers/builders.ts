@@ -30,17 +30,21 @@ export async function compileContracts(...names: string[]): Promise<void> {
   }
 }
 
-/** Runs the body while the last state field of the account looks non-zero. */
-export async function withExtraState<T>(
-  chain: Awaited<ReturnType<typeof Mina.LocalBlockchain>>,
+type LocalChain = Awaited<ReturnType<typeof Mina.LocalBlockchain>>;
+type Zkapp = NonNullable<ReturnType<typeof Mina.getAccount>["zkapp"]>;
+
+/** Runs the body while the contract looks changed. */
+export async function withChangedContract<T>(
+  chain: LocalChain,
   address: PublicKey,
+  change: (zkapp: Zkapp) => void,
   body: () => Promise<T>
 ): Promise<T> {
   const { getAccount } = chain;
   chain.getAccount = (publicKey, tokenId) => {
     const account = getAccount(publicKey, tokenId);
     if (account.zkapp && publicKey.equals(address).toBoolean())
-      account.zkapp.appState[account.zkapp.appState.length - 1] = Field(1);
+      change(account.zkapp);
     return account;
   };
   try {
@@ -49,3 +53,18 @@ export async function withExtraState<T>(
     chain.getAccount = getAccount;
   }
 }
+
+/** Runs the body while the last state field of the contract looks non-zero. */
+export const withExtraState = <T>(
+  chain: LocalChain,
+  address: PublicKey,
+  body: () => Promise<T>
+): Promise<T> =>
+  withChangedContract(
+    chain,
+    address,
+    ({ appState }) => {
+      appState[appState.length - 1] = Field(1);
+    },
+    body
+  );

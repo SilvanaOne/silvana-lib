@@ -46,27 +46,34 @@ export class zkCloudWorkerClient {
    * @param params.zkcloudworker The local worker for the serverless api to test the code locally
    * @param params.chain The blockchain network to use
    * @param params.webhook The webhook for the serverless api to get the results
+   * @param params.apiUrl Another zkCloudWorker server, for example a test stage. The name of the network is added to it.
    */
   constructor(params: {
     jwt: string;
     zkcloudworker?: (cloud: Cloud) => Promise<zkCloudWorker>;
     chain?: CanonicalBlockchain;
     webhook?: string;
+    apiUrl?: string;
   }) {
-    const { jwt, zkcloudworker, webhook } = params;
+    const {
+      jwt,
+      zkcloudworker,
+      webhook,
+      apiUrl = ZKCLOUDWORKER_API,
+    } = params;
     this.jwt = jwt;
 
     const chain = params.chain ?? "mina:devnet";
     this.chain = chain;
+    // the requests contain the jwt
+    if (new URL(apiUrl).protocol !== "https:")
+      throw new Error("apiUrl should start with https://");
+    const baseUrl = apiUrl.endsWith("/") ? apiUrl : apiUrl + "/";
     this.endpoint =
       chain === "mina:devnet"
-        ? ZKCLOUDWORKER_API + "devnet"
-        : chain === "zeko:testnet"
-        ? ZKCLOUDWORKER_API + "zeko"
-        : chain === "mina:testnet"
-        ? ZKCLOUDWORKER_API + "testnet"
+        ? baseUrl + "devnet"
         : chain === "mina:mainnet"
-        ? ZKCLOUDWORKER_API + "mainnet"
+        ? baseUrl + "mainnet"
         : undefined;
     this.webhook = webhook;
     if (jwt === "local") {
@@ -568,7 +575,7 @@ export class zkCloudWorkerClient {
     } else {
       if (this.endpoint === undefined)
         throw new Error(
-          "zkCloudWorker supports only mainnet, devnet, testnet and zeko chains in the cloud."
+          "zkCloudWorker supports only mainnet and devnet in the cloud."
         );
       const apiData = {
         auth: ZKCLOUDWORKER_AUTH,

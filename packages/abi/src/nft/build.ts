@@ -5,9 +5,9 @@ import {
   LaunchNftCollectionStandardAdminParams,
   LaunchNftCollectionAdvancedAdminParams,
   NftMintTransactionParams,
-  getCurrentZekoSlot,
 } from "@silvana-one/api";
 import { CanonicalBlockchain } from "@silvana-one/api";
+import { ACCOUNT_CREATION_FEE } from "../fee.js";
 import { fetchMinaAccount } from "../fetch.js";
 import { assertContractState } from "../state.js";
 import {
@@ -46,6 +46,9 @@ import {
   fetchLastBlock,
 } from "o1js";
 
+/** A mint must get into a block during this time, about 5 hours with slots of 90 seconds. */
+const MINT_EXPIRY_SLOTS = 200;
+
 export type NftAdminType = "standard" | "advanced" | "unknown";
 
 export async function buildNftCollectionLaunchTransaction(params: {
@@ -71,8 +74,6 @@ export async function buildNftCollectionLaunchTransaction(params: {
   map?: IndexedMapSerialized;
 }> {
   const { chain, args } = params;
-  const ACCOUNT_CREATION_FEE: bigint =
-    chain === "zeko:testnet" ? 100_000_000n : 1_000_000_000n;
   const {
     url = chain === "mina:mainnet"
       ? "https://minanft.io"
@@ -215,14 +216,8 @@ export async function buildNftCollectionLaunchTransaction(params: {
   const slot =
     chain === "mina:local"
       ? Mina.currentSlot()
-      : chain === "zeko:testnet"
-      ? UInt32.from((await getCurrentZekoSlot("zeko:testnet")) ?? 2_000_000)
       : (await fetchLastBlock()).globalSlotSinceGenesis;
-  const expiry = slot.add(UInt32.from(100));
-  if (chain === "zeko:testnet") {
-    console.log("zeko slot", slot.toBigint());
-    console.log("zeko expiry", expiry.toBigint());
-  }
+  const expiry = slot.add(UInt32.from(MINT_EXPIRY_SLOTS));
 
   const nftData = NFTData.new({
     owner: creator,
@@ -307,14 +302,20 @@ export async function buildNftCollectionLaunchTransaction(params: {
       }
     }
   );
+  // The prover builds the transaction again and must get the same expiry
+  const requestedNFT = {
+    ...masterNFT,
+    expiry: Number(mintParams.expiry.toBigint()),
+  };
   return {
     request:
       adminType === "advanced"
         ? {
             ...args,
+            masterNFT: requestedNFT,
             whitelist: whitelist.toString(),
           }
-        : args,
+        : { ...args, masterNFT: requestedNFT },
     tx,
     adminType,
     collectionName,
@@ -361,8 +362,6 @@ export async function buildNftTransaction(params: {
   map?: IndexedMapSerialized;
 }> {
   const { chain, args } = params;
-  const ACCOUNT_CREATION_FEE: bigint =
-    chain === "zeko:testnet" ? 100_000_000n : 1_000_000_000n;
   const { nonce, txType } = args;
   if (nonce === undefined) throw new Error("Nonce is required");
   if (typeof nonce !== "number") throw new Error("Nonce must be a number");
@@ -909,8 +908,6 @@ export async function buildNftMintTransaction(params: {
   map?: IndexedMapSerialized;
 }> {
   const { chain, args } = params;
-  const ACCOUNT_CREATION_FEE: bigint =
-    chain === "zeko:testnet" ? 100_000_000n : 1_000_000_000n;
   const { nonce, txType } = args;
   if (nonce === undefined) throw new Error("Nonce is required");
   if (typeof nonce !== "number") throw new Error("Nonce must be a number");
@@ -1021,14 +1018,8 @@ export async function buildNftMintTransaction(params: {
   const slot =
     chain === "mina:local"
       ? Mina.currentSlot()
-      : chain === "zeko:testnet"
-      ? UInt32.from((await getCurrentZekoSlot("zeko:testnet")) ?? 2_000_000)
       : (await fetchLastBlock()).globalSlotSinceGenesis;
-  const expiry = slot.add(UInt32.from(100));
-  if (chain === "zeko:testnet") {
-    console.log("zeko slot", slot.toBigint());
-    console.log("zeko expiry", expiry.toBigint());
-  }
+  const expiry = slot.add(UInt32.from(MINT_EXPIRY_SLOTS));
 
   const nftDataArgs = args.nftMintParams.data;
   if (nftDataArgs.owner === undefined) {
@@ -1058,11 +1049,6 @@ export async function buildNftMintTransaction(params: {
 
   const tx = await Mina.transaction({ sender, fee, memo, nonce }, async () => {
     const feeAccountUpdate = AccountUpdate.createSigned(sender);
-    if (ACCOUNT_CREATION_FEE < 1_000_000_000n) {
-      feeAccountUpdate.balance.addInPlace(
-        1_000_000_000n - ACCOUNT_CREATION_FEE
-      );
-    }
     if (provingKey && provingFee)
       feeAccountUpdate.send({
         to: provingKey,
@@ -1085,7 +1071,14 @@ export async function buildNftMintTransaction(params: {
     }
   });
   return {
-    request: args,
+    // The prover builds the transaction again and must get the same expiry
+    request: {
+      ...args,
+      nftMintParams: {
+        ...args.nftMintParams,
+        expiry: Number(mintParams.expiry.toBigint()),
+      },
+    },
     tx,
     adminType,
     adminContractAddress,

@@ -37,11 +37,7 @@ export async function sendTx(params: {
     verbose = true,
     wait = true,
     chain = getCurrentNetwork().network.chainId,
-    delay = chain === "zeko:testnet" ||
-    chain === "zeko:alphanet" ||
-    chain === "mina:lightnet"
-      ? 5000
-      : 60000,
+    delay = chain === "mina:lightnet" ? 5000 : 60000,
     retry = 30,
   } = params;
   // flatten accountUpdates
@@ -118,12 +114,7 @@ export async function sendTx(params: {
       );
     }
 
-    if (
-      txSent.status === "pending" &&
-      wait !== false &&
-      chain !== "zeko:testnet" &&
-      chain !== "zeko:alphanet"
-    ) {
+    if (txSent.status === "pending" && wait !== false) {
       if (verbose) console.log(`Waiting for tx inclusion...`);
       let txIncluded = await txSent.safeWait();
       if (txIncluded.status !== "included") {
@@ -208,7 +199,7 @@ export async function sendTx(params: {
       return txIncluded;
     } else return txSent;
   } catch (error) {
-    if (chain !== "zeko:testnet") console.error("Error sending tx", error);
+    console.error("Error sending tx", error);
   }
 }
 
@@ -217,8 +208,7 @@ export async function getTxStatusFast(params: {
   chain?: CanonicalBlockchain;
 }): Promise<{ success: boolean; result?: boolean; error?: string }> {
   const { hash, chain = getCurrentNetwork().network.chainId } = params;
-  if (chain === "mina:local" || chain === "zeko:testnet")
-    return { success: true, result: true };
+  if (chain === "mina:local") return { success: true, result: true };
 
   try {
     const txStatus = await checkZkappTransaction(hash);

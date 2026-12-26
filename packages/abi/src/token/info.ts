@@ -9,6 +9,7 @@ import {
 import { checkAddress } from "../info/address.js";
 import { FungibleToken } from "@silvana-one/token";
 import { ContractInfo } from "@silvana-one/api";
+import { preMesaContracts } from "../vk/pre-mesa.js";
 import { tokenVerificationKeys } from "../vk/vk.js";
 
 export async function getContractInfo(params: {
@@ -22,7 +23,7 @@ export async function getContractInfo(params: {
   const vk =
     tokenVerificationKeys[chain === "mina:mainnet" ? "mainnet" : "devnet"].vk;
   const info: ContractInfo[] = [];
-  if (typeof address === "string" && !checkAddress(address)) {
+  if (typeof address === "string" && !(await checkAddress(address))) {
     throw new Error("Invalid address");
   }
   const publicKey =
@@ -51,6 +52,11 @@ export async function getContractInfo(params: {
   const name = Object.keys(vk).find(
     (key) => vk[key].hash === verificationKeyHash
   );
+  const preMesaName = preMesaContracts[verificationKeyHash ?? ""];
+  if (name === undefined && preMesaName !== undefined)
+    throw new Error(
+      `${preMesaName} was deployed before the Mesa hard fork, such contracts are not supported`
+    );
   // The state fields that a known contract does not use must be zero
   if (name !== undefined && contractStateSize[name] !== undefined)
     assertContractState(name, account.zkapp.appState);
@@ -171,11 +177,11 @@ export async function tokenBalance(
 ): Promise<BalanceResponse> {
   const { tokenAddress, address } = params;
 
-  if (!address || !checkAddress(address)) {
+  if (!address || !(await checkAddress(address))) {
     throw new Error("Invalid address");
   }
 
-  if (tokenAddress && !checkAddress(tokenAddress)) {
+  if (tokenAddress && !(await checkAddress(tokenAddress))) {
     throw new Error("Invalid token address");
   }
 

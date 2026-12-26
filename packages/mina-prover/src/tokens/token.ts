@@ -1,6 +1,7 @@
 import { Cloud, JobStatus, zkCloudWorker } from "@silvana-one/prover";
 import { CanonicalBlockchain } from "@silvana-one/api";
 import { zkCloudWorkerClient } from "../api/api.js";
+import { stringifyWithoutPrivateKeys } from "./redact.js";
 import { TokenTransaction, JobResult } from "@silvana-one/api";
 
 export class TokenAPI {
@@ -14,8 +15,10 @@ export class TokenAPI {
     chain: CanonicalBlockchain;
     developer?: string;
     repo?: string;
+    /** Another zkCloudWorker server, for example a test stage. */
+    apiUrl?: string;
   }) {
-    const { jwt, zkcloudworker, chain, developer, repo } = params;
+    const { jwt, zkcloudworker, chain, developer, repo, apiUrl } = params;
     if (jwt === undefined) throw new Error("jwt is undefined");
 
     this.developer = developer ?? "DFST";
@@ -24,6 +27,7 @@ export class TokenAPI {
       jwt,
       chain,
       zkcloudworker,
+      apiUrl,
     });
   }
 
@@ -38,7 +42,7 @@ export class TokenAPI {
   ): Promise<string | undefined> {
     const transactions: string[] = [];
     for (const tx of params) {
-      const transaction = JSON.stringify(tx, null, 2);
+      const transaction = stringifyWithoutPrivateKeys(tx);
       transactions.push(transaction);
     }
     const { request, symbol } = params[0];

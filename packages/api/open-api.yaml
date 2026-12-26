@@ -8,8 +8,6 @@ info:
 
     Mina devnet endpoint: https://devnet.minatokens.com/api/v1/
 
-    Zeko devnet endpoint: https://zekotokens.com/api/v1/
-
     Fungible Token Docs: https://docs.minatokens.com/
 
     NFT Docs: https://docs.minanft.io/
@@ -25,8 +23,6 @@ servers:
     description: Mina Mainnet
   - url: https://devnet.minatokens.com/api/v1/
     description: Mina Devnet
-  - url: https://zekotokens.com/api/v1/
-    description: Zeko Devnet
 tags:
   - name: FungibleToken
     description: Fungible Token Requests
@@ -3172,7 +3168,7 @@ components:
               description: Optional. Whether admin signature is required for minting.
             whitelist:
               $ref: "#/components/schemas/Whitelist"
-              description: Optional. List of whitelisted addresses with optional amounts, or a string.
+              description: Optional. List of whitelisted addresses with optional amounts, or a string. An empty list allows nobody to mint. Without a list, canMint "whitelist" allows only mints signed by the admin, and only if requireAdminSignatureForMint is true.
             totalSupply:
               type: number
               format: double
@@ -3642,7 +3638,7 @@ components:
               amount:
                 type: number
                 format: double
-                description: Optional. The amount allowed to bid.
+                description: Optional. The amount that is allowed. The default is 0.
         - type: string
       description: Optional. List of whitelisted addresses with optional amounts, or a string.
     ContractInfoRequest:

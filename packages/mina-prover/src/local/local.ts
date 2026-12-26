@@ -30,6 +30,7 @@ export class LocalCloud extends Cloud {
    * @param params.cache the cache folder
    * @param params.stepId the step id
    * @param params.localWorker the worker to execute the tasks
+   * @param params.env the environment variables of the worker, `process.env` by default
    */
   constructor(params: {
     job: JobData;
@@ -37,8 +38,9 @@ export class LocalCloud extends Cloud {
     cache?: string;
     stepId?: string;
     localWorker: (cloud: Cloud) => Promise<zkCloudWorker>;
+    env?: Record<string, string | undefined>;
   }) {
-    const { job, chain, cache, stepId, localWorker } = params;
+    const { job, chain, cache, stepId, localWorker, env } = params;
 
     const { id, jobId, developer, repo, task, userId, args, metadata, taskId } =
       job;
@@ -56,6 +58,7 @@ export class LocalCloud extends Cloud {
       metadata: metadata,
       isLocalCloud: true,
       chain,
+      env: env ?? process.env,
     });
     this.localWorker = localWorker;
   }
@@ -580,10 +583,11 @@ export class LocalCloud extends Cloud {
   }
 
   /**
-   * forces the worker to restart
+   * Does nothing, because there is no container to restart.
+   * It does not throw: the worker calls it after an error, and that error should stay visible.
    */
   async forceWorkerRestart(): Promise<void> {
-    throw new Error("forceWorkerRestart called in LocalCloud");
+    console.error("LocalCloud: forceWorkerRestart");
   }
 }
 

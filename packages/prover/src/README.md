@@ -72,6 +72,4 @@ https://www.npmjs.com/package/zkcloudworker
 
 https://faucet.minaprotocol.com
 
-https://zeko.io/faucet
-
 https://minanft.io/faucet

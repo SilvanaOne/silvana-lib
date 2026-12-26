@@ -7,6 +7,7 @@ import {
   LaunchTokenBondingCurveAdminParams,
 } from "@silvana-one/api";
 import { CanonicalBlockchain } from "@silvana-one/api";
+import { ACCOUNT_CREATION_FEE } from "../fee.js";
 import { fetchMinaAccount } from "../fetch.js";
 import { assertContractState } from "../state.js";
 import {
@@ -55,8 +56,6 @@ export async function buildTokenLaunchTransaction(params: {
   verificationKeyHashes: string[];
 }> {
   const { chain, args } = params;
-  const ACCOUNT_CREATION_FEE: bigint =
-    chain === "zeko:testnet" ? 100_000_000n : 1_000_000_000n;
   const { uri, symbol, memo, nonce, adminContract: adminType } = args;
   if (memo && typeof memo !== "string")
     throw new Error("Memo must be a string");
@@ -173,7 +172,7 @@ export async function buildTokenLaunchTransaction(params: {
     ? PublicKey.fromBase58(params.developerAddress)
     : undefined;
   const totalSupply =
-    "totalSupply" in args && args.totalSupply
+    "totalSupply" in args && args.totalSupply != null
       ? UInt64.from(Math.round(args.totalSupply))
       : UInt64.MAXINT();
   const requireAdminSignatureForMint =
@@ -184,7 +183,7 @@ export async function buildTokenLaunchTransaction(params: {
     "canMint" in args && args.canMint
       ? Bool(args.canMint === "anyone")
       : Bool(false);
-  const decimals = UInt8.from(args.decimals ? Math.round(args.decimals) : 9);
+  const decimals = UInt8.from(Math.round(args.decimals ?? 9));
 
   const tx = await Mina.transaction(
     { sender, fee, memo: memo ?? `launch ${symbol}`, nonce },
@@ -202,15 +201,8 @@ export async function buildTokenLaunchTransaction(params: {
           feeMaster: provingKey,
           fee: UInt32.from(1000), // 1000 = 1%
           launchFee: UInt64.from(5_000_000_000),
-          numberOfNewAccounts: UInt64.from(
-            ACCOUNT_CREATION_FEE < 1_000_000_000n ? 0 : 4
-          ), // patch Zeko Account Creation Fee
+          numberOfNewAccounts: UInt64.from(4),
         });
-        if (ACCOUNT_CREATION_FEE < 1_000_000_000n) {
-          // patch Zeko Account Creation Fee
-          const feeAccountUpdate = AccountUpdate.createSigned(sender);
-          feeAccountUpdate.balance.subInPlace(ACCOUNT_CREATION_FEE * 4n);
-        }
       } else {
         const feeAccountUpdate = AccountUpdate.createSigned(sender);
         feeAccountUpdate.balance.subInPlace(
@@ -309,8 +301,6 @@ export async function buildTokenTransaction(params: {
   verificationKeyHashes: string[];
 }> {
   const { chain, args } = params;
-  const ACCOUNT_CREATION_FEE: bigint =
-    chain === "zeko:testnet" ? 100_000_000n : 1_000_000_000n;
   const { nonce, txType } = args;
   if (nonce === undefined) throw new Error("Nonce is required");
   if (typeof nonce !== "number") throw new Error("Nonce must be a number");
@@ -617,16 +607,6 @@ export async function buildTokenTransaction(params: {
       : 0n);
   console.log("accountCreationFee", accountCreationFee / 1_000_000_000n);
 
-  let isNewMintAccountBondingCurve = false;
-  if (txType === "token:mint" && adminType === "bondingCurve" && to) {
-    await fetchMinaAccount({
-      publicKey: to,
-      tokenId,
-      force: false,
-    });
-    isNewMintAccountBondingCurve = !Mina.hasAccount(to, tokenId);
-  }
-
   switch (txType) {
     case "token:offer:buy":
     case "token:offer:withdraw":
@@ -711,15 +691,6 @@ export async function buildTokenTransaction(params: {
         if (amount === undefined) throw new Error("Error: Amount is required");
         if (to === undefined) throw new Error("Error: To address is required");
         if (adminType === "bondingCurve") {
-          if (
-            isNewMintAccountBondingCurve &&
-            ACCOUNT_CREATION_FEE < 1_000_000_000n
-          ) {
-            const feeAccountUpdate = AccountUpdate.createSigned(sender);
-            feeAccountUpdate.balance.addInPlace(
-              1_000_000_000n - ACCOUNT_CREATION_FEE
-            );
-          }
           if (price === undefined)
             throw new Error("Error: Price is required for bonding curve mint");
           await bondingCurveAdminContract.mint(to, amount, price);

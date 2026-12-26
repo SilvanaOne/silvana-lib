@@ -27,7 +27,7 @@ let installed = false;
 
 /**
  * Replaces Pinata with a store in memory, so that the tests need neither a key nor the network.
- * It answers both upload APIs and the gateway. All other requests go through unchanged.
+ * It answers the upload API and the gateway. All other requests go through unchanged.
  */
 export function useLocalIpfs(): void {
   if (installed) return;
@@ -50,12 +50,16 @@ export function useLocalIpfs(): void {
     if (!url.hostname.endsWith("pinata.cloud"))
       return originalFetch(input, init);
 
-    if (url.pathname === "/pinning/pinJSONToIPFS") {
-      const { pinataContent } = JSON.parse(String(init?.body));
-      return Response.json({ IpfsHash: add(JSON.stringify(pinataContent)) });
-    }
     if (url.pathname === "/v3/files") {
-      const file = (init?.body as FormData).get("file") as File;
+      const form = init?.body as FormData;
+      // Pinata expects an object with strings
+      const keyvalues = JSON.parse(String(form.get("keyvalues")));
+      if (
+        Array.isArray(keyvalues) ||
+        !Object.values(keyvalues).every((value) => typeof value === "string")
+      )
+        return new Response("wrong keyvalues", { status: 400 });
+      const file = form.get("file") as File;
       const cid = add(Buffer.from(await file.arrayBuffer()));
       return Response.json({ data: { cid } });
     }

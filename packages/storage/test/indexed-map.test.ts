@@ -4,8 +4,13 @@ import { IndexedMerkleMap } from "o1js";
 import {
   serializeIndexedMap,
   deserializeIndexedMerkleMap,
+  loadIndexedMerkleMap,
+  saveIndexedMerkleMap,
 } from "../src/indexed-map/indexed-map.js";
 import { randomIndexedMap } from "./helpers/indexed-map.js";
+import { useLocalIpfs } from "../../../test/local-ipfs.js";
+
+useLocalIpfs();
 
 const NUMBER_OF_ITERATIONS = 10;
 
@@ -93,5 +98,20 @@ describe("Test serializing and deserializing IndexedMerkleMap", () => {
       deserializedMap!.length.equals(emptyMap.length).toBoolean(),
       "Empty map length should match"
     );
+  });
+
+  it("should save and load IndexedMerkleMap with IPFS", async () => {
+    const map = randomIndexedMap(20, 10, 50);
+    const ipfsHash = await saveIndexedMerkleMap({
+      map,
+      keyvalues: [{ key: "project", value: "test" }],
+      auth: "local-ipfs",
+    });
+    assert(ipfsHash);
+    const loaded = await loadIndexedMerkleMap({
+      url: `https://gateway.pinata.cloud/ipfs/${ipfsHash}`,
+      type: IndexedMerkleMap(20),
+    });
+    assert.strictEqual(loaded.root.toJSON(), map.root.toJSON());
   });
 });
