@@ -1,18 +1,26 @@
-import { SuiEvent, SuiTransactionBlockResponse } from "@mysten/sui/client";
+import type { ClientWithCoreApi, SuiClientTypes } from "@mysten/sui/client";
 import {
+  coreClientResolveTransactionPlugin,
   ParallelTransactionExecutor,
   Transaction,
 } from "@mysten/sui/transactions";
 import { Secp256k1Keypair } from "@mysten/sui/keypairs/secp256k1";
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
-import { suiClient } from "./sui-client.js";
+import { fromBase64 } from "@mysten/sui/utils";
+import { errorText } from "./error-text.js";
+import { getSuiClient } from "./sui-client.js";
+import {
+  type CoordinationTxResult,
+  toCoordinationTx,
+  TX_INCLUDE,
+} from "./tx-result.js";
 import { nanoid } from "nanoid";
 import { sleep } from "./sleep.js";
 
-const executors: { [key: string]: ParallelTransactionExecutor } = {};
 const locks: { [key: string]: string | undefined } = {};
 
-const LOCK_TIMEOUT = 1000 * 60 * 2; // 5 minutes
+const LOCK_TIMEOUT = 1000 * 60 * 2; // 2 minutes
+const WAIT_TIMEOUT = 1000 * 60; // 1 minute
 
 async function getLock(address: string): Promise<string | undefined> {
   const id = nanoid();
@@ -40,21 +48,90 @@ async function releaseLock(params: { address: string; id: string }) {
   }
 }
 
+/** The same client with other versions of some functions of its `core`. */
+function withCore(
+  client: ClientWithCoreApi,
+  replaced: Partial<ClientWithCoreApi["core"]>
+): ClientWithCoreApi {
+  const core = new Proxy(client.core, {
+    get(target, name) {
+      if (Object.hasOwn(replaced, name)) return Reflect.get(replaced, name);
+      const value = Reflect.get(target, name);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  return Object.create(client, { core: { value: core } });
+}
+
+/**
+ * The same client, except that it doesn't list the SUI coins that are party objects. The network refuses them
+ * as payment for gas, but the resolver of the SDK would choose them. Anyone can send such a coin to an address,
+ * and every transaction of the address would be rejected from then on.
+ */
+function withoutPartyCoins(client: ClientWithCoreApi): ClientWithCoreApi {
+  return withCore(client, {
+    listCoins: async (options: SuiClientTypes.ListCoinsOptions) => {
+      const page = await client.core.listCoins(options);
+      const objects = page.objects.filter(
+        ({ owner }) => owner.$kind === "AddressOwner"
+      );
+      return { ...page, objects };
+    },
+  });
+}
+
+/**
+ * The same client, except that it reports no address balance to the resolver of the SDK, which asks for it without
+ * a coin type. The resolver would pay with it when the parallel executor splits off its coins. The result then has
+ * no gas object, and the executor fails on that after every split, before it sends the transaction. Anyone can send
+ * SUI to the address balance of an address.
+ */
+function withoutAddressBalance(client: ClientWithCoreApi): ClientWithCoreApi {
+  return withCore(client, {
+    getBalance: async (options: SuiClientTypes.GetBalanceOptions) => {
+      const result = await client.core.getBalance(options);
+      if (options.coinType) return result;
+      return { balance: { ...result.balance, addressBalance: "0" } };
+    },
+  });
+}
+
+// An executor keeps the client it was created with, so the cache is dropped when the client changes.
+let executorsClient: ClientWithCoreApi | undefined;
+let executors: { [key: string]: ParallelTransactionExecutor } = {};
+
 function getExecutor(keyPair: Secp256k1Keypair | Ed25519Keypair) {
+  const client = getSuiClient();
+  if (executorsClient !== client) {
+    executorsClient = client;
+    executors = {};
+  }
   const keyPairId = keyPair.toSuiAddress();
   if (!executors[keyPairId]) {
     executors[keyPairId] = new ParallelTransactionExecutor({
-      client: suiClient,
+      client: withoutAddressBalance(withoutPartyCoins(client)),
       signer: keyPair,
       initialCoinBalance: 500_000_000n,
       minimumCoinBalance: 300_000_000n,
       maxPoolSize: 5,
     });
-    locks[keyPairId] = undefined;
   }
   return executors[keyPairId];
 }
 
+/**
+ * Signs and sends a transaction. The transactions of one address are sent one after another, but not always in
+ * the order of the calls. A call that has waited two minutes for its turn gives up and returns `undefined`.
+ *
+ * A transaction that failed on chain comes back with `error` and `errorDetails`. The result is `undefined`
+ * when sending failed, for example because the node rejected the transaction. After a timeout it may still
+ * be on chain.
+ *
+ * Set a gas budget. Without one, and without `useParallelExecutor`, the transaction is simulated first, and
+ * if it would fail it isn't sent.
+ *
+ * With a GraphQL client the result has at most the first 50 events. `waitTx()` returns all of them.
+ */
 export async function executeTx(params: {
   tx: Transaction;
   keyPair: Secp256k1Keypair | Ed25519Keypair;
@@ -62,11 +139,12 @@ export async function executeTx(params: {
   showErrors?: boolean;
 }): Promise<
   | {
-      tx: SuiTransactionBlockResponse;
+      tx: CoordinationTxResult;
       digest: string;
       events: object;
       executeTime: number;
       error?: string;
+      errorDetails?: SuiClientTypes.ExecutionError;
     }
   | undefined
 > {
@@ -79,107 +157,106 @@ export async function executeTx(params: {
       useParallelExecutor = false,
       showErrors = true,
     } = params;
-    let executedTx: SuiTransactionBlockResponse;
+    let executedTx: CoordinationTxResult;
     let start = 0;
     let end = 0;
+    address = keyPair.toSuiAddress();
+    lockId = await getLock(address);
+    if (!lockId) {
+      throw new Error("Failed to get lock");
+    }
     if (useParallelExecutor) {
-      address = keyPair.toSuiAddress();
-      lockId = await getLock(address);
-      if (!lockId) {
-        throw new Error("Failed to get lock");
-      }
       start = Date.now();
       const executor = getExecutor(keyPair);
-      executedTx = (
-        await executor.executeTransaction(tx, {
-          showEffects: true,
-          showObjectChanges: true,
-          showInput: true,
-          showEvents: true,
-          showBalanceChanges: true,
-        })
-      ).data;
-      end = Date.now();
-      await waitTx(executedTx.digest);
-      await sleep(1000);
-      await releaseLock({ address: address, id: lockId });
-    } else {
-      address = keyPair.toSuiAddress();
-      lockId = await getLock(address);
-      if (!lockId) {
-        throw new Error("Failed to get lock");
+      const getPayment = () => JSON.stringify(tx.getData().gasData.payment);
+      const payment = getPayment();
+      try {
+        executedTx = toCoordinationTx(
+          await executor.executeTransaction(tx, TX_INCLUDE)
+        );
+      } catch (error) {
+        // The payment is unchanged when the executor had no gas coin for the transaction. It forgets its coins just
+        // before it splits new ones off them, so if that fails it can never pay again, and the next transaction
+        // needs a new executor. After any other error the old one goes on with its other coins. A new one would
+        // use all coins of the address, also that of this transaction, which may still be running.
+        if (getPayment() === payment) delete executors[address];
+        throw error;
       }
+      end = Date.now();
+      try {
+        await waitTx(executedTx.digest);
+        await sleep(1000);
+      } catch (error: any) {
+        // the transaction is final, only this node doesn't show it yet
+        console.error(
+          `Error waiting for tx ${executedTx.digest}`,
+          errorText(error)
+        );
+      }
+    } else {
+      const client = getSuiClient();
+      // The client's own resolver simulates every transaction and throws when it would fail. This one, which
+      // the parallel executor uses too, simulates only to find a missing gas budget.
+      tx.addBuildPlugin(coreClientResolveTransactionPlugin);
       const signedTx = await tx.sign({
         signer: keyPair,
-        client: suiClient,
+        client: withoutPartyCoins(client),
       });
+      // This pays with all SUI coins of the address, also with those that a parallel executor has set aside.
+      delete executors[address];
       start = Date.now();
-      // const dryRun = await suiClient.devInspectTransactionBlock({
-      //   sender: keypair.toSuiAddress(),
-      //   transactionBlock: signedTx.bytes
-      // });
-      // dryRun.effects.gasUsed.computationCost
-      // const gasPrice = await suiClient.getReferenceGasPrice();
-
-      executedTx = await suiClient.executeTransactionBlock({
-        transactionBlock: signedTx.bytes,
-        signature: signedTx.signature,
-        options: {
-          showEffects: true,
-          showObjectChanges: true,
-          showInput: true,
-          showEvents: true,
-          showBalanceChanges: true,
-        },
-      });
+      executedTx = toCoordinationTx(
+        await client.core.executeTransaction({
+          transaction: fromBase64(signedTx.bytes),
+          signatures: [signedTx.signature],
+          include: TX_INCLUDE,
+        })
+      );
       end = Date.now();
-      await releaseLock({ address, id: lockId });
     }
 
-    if (executedTx?.effects?.status?.status === "failure") {
-      const errorMessage = executedTx?.effects?.status?.error || "Unknown error";
+    const result = {
+      tx: executedTx,
+      digest: executedTx.digest,
+      events: executedTx.events[0]?.parsedJson as object,
+      executeTime: end - start,
+    };
+    if (executedTx.effects.status.status === "failure") {
+      const errorMessage = executedTx.effects.status.error || "Unknown error";
       if (showErrors) {
-        console.log(
-          `Errors for tx ${executedTx.digest}:`,
-          errorMessage
-        );
+        console.log(`Errors for tx ${executedTx.digest}:`, errorMessage);
       }
       // Return the transaction with error information instead of throwing
       return {
-        tx: executedTx,
-        digest: executedTx.digest,
-        events: (executedTx?.events as SuiEvent[])?.[0]?.parsedJson as object,
-        executeTime: end - start,
+        ...result,
         error: errorMessage,
+        errorDetails: executedTx.raw.status.error ?? undefined,
       };
     }
-    return {
-      tx: executedTx,
-      digest: executedTx.digest,
-      events: (executedTx?.events as SuiEvent[])?.[0]?.parsedJson as object,
-      executeTime: end - start,
-    };
+    return result;
   } catch (error: any) {
+    console.error("Error in executeTx", errorText(error));
+    return undefined;
+  } finally {
     if (lockId && address) {
       await releaseLock({ address, id: lockId });
     }
-    console.error("Error in executeTx", error.message);
-    return undefined;
   }
 }
 
-export async function waitTx(digest: string) {
-  console.time(`wait sui tx`);
-  const txWaitResult = await suiClient.waitForTransaction({
-    digest,
-    options: {
-      showEffects: true,
-      showObjectChanges: true,
-      showInput: true,
-      showEvents: true,
-      showBalanceChanges: true,
-    },
-  });
-  console.timeEnd(`wait sui tx`);
-  return txWaitResult;
+/** Waits until the node can return the transaction. Rejects after one minute. */
+export async function waitTx(digest: string): Promise<CoordinationTxResult> {
+  const label = `wait sui tx ${digest}`;
+  console.time(label);
+  try {
+    return toCoordinationTx(
+      await getSuiClient().core.waitForTransaction({
+        digest,
+        include: TX_INCLUDE,
+        timeout: WAIT_TIMEOUT,
+      })
+    );
+  } finally {
+    console.timeEnd(label);
+  }
 }

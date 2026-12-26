@@ -1,6 +1,7 @@
 import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
 import { Ed25519PublicKey } from "@mysten/sui/keypairs/ed25519";
 import { fromBase64, toBase64 } from "@mysten/sui/utils";
+import { toKeyPair } from "./secret-key.js";
 
 export interface GeneratedKeypair {
   address: string;
@@ -26,7 +27,7 @@ export function generateEd25519(): GeneratedKeypair {
 
 /**
  * Signs a message with the given secret key
- * @param secretKey - 32-byte secret key as base64 or bech32 string
+ * @param secretKey - Ed25519 secret key in the form `suiprivkey1...`
  * @param message - Message to sign as number[] or Uint8Array
  * @returns Base64-encoded serialized signature string
  */
@@ -35,7 +36,7 @@ export async function signMessage(params: {
   message: number[] | Uint8Array;
 }): Promise<string> {
   const { secretKey, message } = params;
-  const keypair = Ed25519Keypair.fromSecretKey(secretKey);
+  const keypair = toKeyPair(secretKey);
 
   // Convert message to Uint8Array if needed
   const messageBytes =

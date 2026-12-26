@@ -1,8 +1,14 @@
+import type { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
+import { Transaction } from "@mysten/sui/transactions";
+import { SUI_CLOCK_OBJECT_ID } from "@mysten/sui/utils";
 import { AgentRegistry } from "./agent.js";
 import { AppInstanceManager } from "./app_instance.js";
+import { readEnv } from "./env.js";
 import { executeTx, waitTx } from "./execute.js";
-import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
-import { Transaction } from "@mysten/sui/transactions";
+import { silvanaRegistryPackage } from "./package.js";
+import { toKeyPair } from "./secret-key.js";
+import { network } from "./sui-client.js";
+import { getCreatedObjects, isMoveAbort } from "./tx-result.js";
 
 export interface TestRegistryConfig {
   registryName?: string;
@@ -67,16 +73,16 @@ export async function createTestRegistry(
   const testAgentChains = config.testAgentChains ?? ["sui-testnet", "sui-devnet"];
 
   // Get key from environment
-  const key = process.env.SUI_KEY;
+  const key = readEnv(() => process.env.SUI_KEY);
   if (!key) {
     throw new Error("SUI_KEY is not set in environment");
   }
   
-  const keyPair = Ed25519Keypair.fromSecretKey(key);
+  const keyPair = toKeyPair(key);
   const address = keyPair.toSuiAddress();
   
   console.log("Creating test registry with sender address:", address);
-  console.log("Chain:", process.env.SUI_CHAIN);
+  console.log("Chain:", network);
   
   // Step 1: Create the registry
   console.log("Step 1: Creating registry...");
@@ -104,11 +110,12 @@ export async function createTestRegistry(
   }
   
   // Find the created registry object
-  const registryObject = registryResult.tx.objectChanges.find(
-    (obj: any) => obj.type === "created" && obj.objectType?.includes("::registry::SilvanaRegistry")
+  const [registryObject] = getCreatedObjects(
+    registryResult.tx,
+    "::registry::SilvanaRegistry"
   );
   
-  if (!registryObject || !('objectId' in registryObject)) {
+  if (!registryObject) {
     throw new Error("Failed to find created registry object");
   }
   
@@ -156,16 +163,10 @@ export async function createTestRegistry(
   
   // Step 3: Create app (using registry::add_app)
   console.log("Step 3: Creating app...");
-  const createAppTx = new Transaction();
-  createAppTx.moveCall({
-    target: `${process.env.SILVANA_REGISTRY_PACKAGE ?? "@silvana/agent"}::registry::add_app`,
-    arguments: [
-      createAppTx.object(registryAddress),
-      createAppTx.pure.string(appName),
-      createAppTx.pure.address(address),
-      createAppTx.pure.option("string", appDescription),
-      createAppTx.object("0x6"), // SUI_CLOCK_OBJECT_ID
-    ],
+  const createAppTx = registry.createApp({
+    name: appName,
+    owner: address,
+    description: appDescription,
   });
   createAppTx.setSender(address);
   createAppTx.setGasBudget(100_000_000);
@@ -245,18 +246,25 @@ export async function createTestRegistry(
 /**
  * Creates a TestApp with an initialized AppInstance using the new TestApp module
  * This uses the create_test_app function from the Move contract
+ * @param appName only "test_app" is possible: create_test_app always takes the app with this name
  */
 export async function createTestApp(
   registryAddress: string,
   appName: string = "test_app"
 ): Promise<TestAppResult> {
+  if (appName !== "test_app") {
+    throw new Error(
+      `createTestApp() can't use the app "${appName}", because the contract always takes "test_app"`
+    );
+  }
+
   // Get key from environment
-  const key = process.env.SUI_KEY;
+  const key = readEnv(() => process.env.SUI_KEY);
   if (!key) {
     throw new Error("SUI_KEY is not set in environment");
   }
   
-  const keyPair = Ed25519Keypair.fromSecretKey(key);
+  const keyPair = toKeyPair(key);
   const address = keyPair.toSuiAddress();
   
   console.log("Creating TestApp with AppInstance...");
@@ -265,16 +273,11 @@ export async function createTestApp(
   
   // First, check if the app already exists by trying to create it
   // If it fails with "already exists" error, that's fine - we can continue
-  const createAppTx = new Transaction();
-  createAppTx.moveCall({
-    target: `${process.env.SILVANA_REGISTRY_PACKAGE ?? "@silvana/agent"}::registry::add_app`,
-    arguments: [
-      createAppTx.object(registryAddress),
-      createAppTx.pure.string(appName),
-      createAppTx.pure.address(address),
-      createAppTx.pure.option("string", "Test app for TestApp module"),
-      createAppTx.object("0x6"), // SUI_CLOCK_OBJECT_ID
-    ],
+  const registry = new AgentRegistry({ registry: registryAddress });
+  const createAppTx = registry.createApp({
+    name: appName,
+    owner: address,
+    description: "Test app for TestApp module",
   });
   createAppTx.setSender(address);
   createAppTx.setGasBudget(100_000_000);
@@ -285,10 +288,16 @@ export async function createTestApp(
     showErrors: false,  // Don't throw, we'll handle the error
   });
   
-  if (appResult?.digest && !appResult.error) {
+  if (appResult) {
+    // Also when it failed: the next transaction needs the new version of the gas coin
     await waitTx(appResult.digest);
+  }
+  
+  if (appResult && !appResult.error) {
     console.log("App created:", appName);
-  } else if (appResult?.error?.includes("0) in command 0")) {
+  } else if (
+    isMoveAbort(appResult?.errorDetails, { code: 0n, module: "dynamic_field" })
+  ) {
     // Error code 0 from dynamic_field::add means the field already exists
     console.log("App already exists, continuing:", appName);
   } else if (appResult?.error) {
@@ -298,11 +307,8 @@ export async function createTestApp(
   // Call create_test_app to create a TestApp with an AppInstance
   const tx = new Transaction();
   tx.moveCall({
-    target: `${process.env.SILVANA_REGISTRY_PACKAGE ?? "@silvana/agent"}::test_app::create_test_app`,
-    arguments: [
-      tx.object(registryAddress),
-      tx.object("0x6"), // SUI_CLOCK_OBJECT_ID
-    ],
+    target: `${silvanaRegistryPackage}::test_app::create_test_app`,
+    arguments: [tx.object(registryAddress), tx.object(SUI_CLOCK_OBJECT_ID)],
   });
   
   tx.setSender(address);
@@ -336,24 +342,19 @@ export async function createTestApp(
   }
   
   // Find the created TestApp object (it will be shared)
-  const testAppObject = result.tx.objectChanges.find(
-    (obj: any) => 
-      obj.type === "created" && 
-      obj.objectType?.includes("::test_app::TestApp")
-  );
+  const [testAppObject] = getCreatedObjects(result.tx, "::test_app::TestApp");
   
-  if (!testAppObject || !('objectId' in testAppObject)) {
+  if (!testAppObject) {
     throw new Error("Failed to find created TestApp object");
   }
   
   // Find the created AppInstance object (it will be shared)
-  const appInstanceObject = result.tx.objectChanges.find(
-    (obj: any) => 
-      obj.type === "created" && 
-      obj.objectType?.includes("::app_instance::AppInstance")
+  const [appInstanceObject] = getCreatedObjects(
+    result.tx,
+    "::app_instance::AppInstance"
   );
   
-  if (!appInstanceObject || !('objectId' in appInstanceObject)) {
+  if (!appInstanceObject) {
     throw new Error("Failed to find created AppInstance object");
   }
   

@@ -1,19 +1,33 @@
+import type { BcsType } from "@mysten/sui/bcs";
 import { Transaction } from "@mysten/sui/transactions";
 import { SUI_CLOCK_OBJECT_ID } from "@mysten/sui/utils";
-import { fetchSuiDynamicField, fetchSuiDynamicFieldsList } from "./fetch.js";
+import type { AppMethod } from "./app_instance.js";
+import {
+  AgentBcs,
+  AgentMethodBcs,
+  decodeName,
+  decodeObject,
+  DeveloperBcs,
+  DeveloperNamesBcs,
+  SilvanaAppBcs,
+  SilvanaRegistryBcs,
+} from "./bcs.js";
+import {
+  listDynamicFields,
+  readObject,
+  readTableEntry,
+  toAppMethod,
+  toRecord,
+} from "./objects.js";
 import { silvanaRegistryPackage } from "./package.js";
-import { AppMethod } from "./app_instance.js";
 
 type AgentChain =
   | "ethereum:mainnet"
-  | "ethereum:seplolia"
+  | "ethereum:sepolia"
   | "ethereum:holesky"
   | "ethereum:hoodi"
   | "mina:mainnet"
   | "mina:devnet"
-  | "mina:testnet"
-  | "zeko:testnet"
-  | "zeko:alphanet"
   | "sui:mainnet"
   | "sui:testnet"
   | "sui:devnet"
@@ -479,222 +493,134 @@ export class AgentRegistry {
   }
 
   async getDeveloper(params: { name: string }): Promise<Developer | undefined> {
-    const developerObject = await fetchSuiDynamicField({
-      objectID: this.registry,
-      fieldName: "developers",
-      type: "0x1::string::String",
-      key: params.name,
-    });
-    if (!developerObject) {
-      return undefined;
-    }
-    let agents: string[] = [];
-    const agentsObject = (developerObject as any)?.agents?.fields?.id?.id;
-    if (agentsObject) {
-      const agentsList = await fetchSuiDynamicFieldsList(agentsObject);
-      const agentsArray = agentsList?.data as any;
-      if (Array.isArray(agentsArray)) {
-        agents = agentsArray
-          .map((agent: any) => agent?.name?.value)
-          .filter(
-            (agent: any) => agent !== undefined && typeof agent === "string"
-          );
-      }
-    }
+    try {
+      const developer = await this.readEntry("developers", DeveloperBcs, {
+        type: "0x1::string::String",
+        key: params.name,
+      });
+      if (!developer) return undefined;
+      const agents = await listDynamicFields(developer.agents.id);
 
-    const developer = {
-      id: (developerObject as any)?.id?.id,
-      name: (developerObject as any).name,
-      github: (developerObject as any).github,
-      image: (developerObject as any)?.image ?? undefined,
-      description: (developerObject as any)?.description ?? undefined,
-      site: (developerObject as any)?.site ?? undefined,
-      owner: (developerObject as any).owner,
-      agents,
-      createdAt: Number((developerObject as any).created_at),
-      updatedAt: Number((developerObject as any).updated_at),
-      version: Number((developerObject as any).version),
-    };
-    if (
-      !developer.id ||
-      !developer.name ||
-      !developer.github ||
-      !developer.owner ||
-      !developer.createdAt ||
-      !developer.updatedAt
-    ) {
+      return {
+        id: developer.id,
+        name: developer.name,
+        github: developer.github,
+        image: developer.image ?? undefined,
+        description: developer.description ?? undefined,
+        site: developer.site ?? undefined,
+        owner: developer.owner,
+        agents: agents.map((agent) => String(decodeName(agent.name))),
+        createdAt: Number(developer.created_at),
+        updatedAt: Number(developer.updated_at),
+        version: Number(developer.version),
+      };
+    } catch (error) {
+      console.error("Error fetching developer:", error);
       return undefined;
     }
-    return developer as Developer;
   }
 
+  /**
+   * Reads the names of the developers that an address has registered. When the registry's admin registers one
+   * for somebody else, the contract puts the name into the admin's list, not into the owner's. The owner of a
+   * developer is in `owner` of `getDeveloper()`.
+   */
   async getDeveloperNames(params: {
     developerAddress: string;
   }): Promise<DeveloperNames | undefined> {
-    const developerObject = await fetchSuiDynamicField({
-      objectID: this.registry,
-      fieldName: "developers_index",
-      type: "address",
-      key: params.developerAddress,
-    });
-    if (!developerObject) {
+    try {
+      const developerNames = await this.readEntry(
+        "developers_index",
+        DeveloperNamesBcs,
+        { type: "address", key: params.developerAddress }
+      );
+      if (!developerNames) return undefined;
+
+      return {
+        id: developerNames.id,
+        developer_address: developerNames.developer,
+        names: developerNames.names,
+        version: Number(developerNames.version),
+      };
+    } catch (error) {
+      console.error("Error fetching developer names:", error);
       return undefined;
     }
-    const developer = {
-      id: (developerObject as any)?.id?.id,
-      developer_address: (developerObject as any).developer,
-      names: (developerObject as any).names,
-      version: Number((developerObject as any).version),
-    };
-    if (!developer.id || !developer.developer_address || !developer.names) {
-      return undefined;
-    }
-    return developer as DeveloperNames;
   }
 
   async getAgent(params: {
     developer: string;
     agent: string;
   }): Promise<Agent | undefined> {
-    const developerObject = await fetchSuiDynamicField({
-      objectID: this.registry,
-      fieldName: "developers",
-      type: "0x1::string::String",
-      key: params.developer,
-    });
+    try {
+      const developer = await this.readEntry("developers", DeveloperBcs, {
+        type: "0x1::string::String",
+        key: params.developer,
+      });
+      if (!developer) return undefined;
+      const agent = await readTableEntry(AgentBcs, {
+        tableId: developer.agents.id,
+        type: "0x1::string::String",
+        key: params.agent,
+      });
+      if (!agent) return undefined;
 
-    const id = (developerObject as any)?.agents?.fields?.id?.id;
-    if (!id) {
-      return undefined;
-    }
-
-    const agentObject = await fetchSuiDynamicField({
-      parentID: id,
-      fieldName: "agents",
-      type: "0x1::string::String",
-      key: params.agent,
-    });
-    if (!agentObject) {
-      return undefined;
-    }
-
-    // Parse methods from VecMap structure
-    const methods: Record<string, AgentMethod> = {};
-    const methodsData = (agentObject as any)?.methods?.fields?.contents;
-    if (methodsData && Array.isArray(methodsData)) {
-      for (const entry of methodsData) {
-        const key = entry?.fields?.key;
-        const value = entry?.fields?.value;
-        if (key && value) {
-          methods[key] = {
-            dockerImage: value.docker_image,
-            dockerSha256: value.docker_sha256 ?? undefined,
-            minMemoryGb: Number(value.min_memory_gb),
-            minCpuCores: Number(value.min_cpu_cores),
-            requiresTee: Boolean(value.requires_tee),
-          };
-        }
-      }
-    }
-
-    // Parse default method if it exists
-    let defaultMethod: AgentMethod | undefined;
-    const defaultMethodData = (agentObject as any)?.default_method;
-    if (
-      defaultMethodData &&
-      typeof defaultMethodData === "object" &&
-      !Array.isArray(defaultMethodData)
-    ) {
-      defaultMethod = {
-        dockerImage: defaultMethodData.docker_image,
-        dockerSha256: defaultMethodData.docker_sha256 ?? undefined,
-        minMemoryGb: Number(defaultMethodData.min_memory_gb),
-        minCpuCores: Number(defaultMethodData.min_cpu_cores),
-        requiresTee: Boolean(defaultMethodData.requires_tee),
+      return {
+        id: agent.id,
+        name: agent.name,
+        image: agent.image ?? undefined,
+        description: agent.description ?? undefined,
+        site: agent.site ?? undefined,
+        chains: agent.chains,
+        methods: toRecord(agent.methods, toAgentMethod),
+        defaultMethod: agent.default_method
+          ? toAgentMethod(agent.default_method)
+          : undefined,
+        createdAt: Number(agent.created_at),
+        updatedAt: Number(agent.updated_at),
+        version: Number(agent.version),
       };
-    }
-
-    const agent = {
-      id: (agentObject as any)?.id?.id,
-      name: (agentObject as any).name,
-      image: (agentObject as any)?.image ?? undefined,
-      description: (agentObject as any)?.description ?? undefined,
-      site: (agentObject as any)?.site ?? undefined,
-      chains: (agentObject as any)?.chains ?? [],
-      methods,
-      defaultMethod,
-      createdAt: Number((agentObject as any).created_at),
-      updatedAt: Number((agentObject as any).updated_at),
-      version: Number((agentObject as any).version),
-    };
-
-    // Only check for essential fields
-    if (!agent.id || !agent.name) {
+    } catch (error) {
+      console.error("Error fetching agent:", error);
       return undefined;
     }
-
-    return agent as Agent;
   }
 
   async getApp(params: { name: string }): Promise<SilvanaApp | undefined> {
-    const appObject = await fetchSuiDynamicField({
-      objectID: this.registry,
-      fieldName: "apps",
-      type: "0x1::string::String",
-      key: params.name,
-    });
+    try {
+      const app = await this.readEntry("apps", SilvanaAppBcs, {
+        type: "0x1::string::String",
+        key: params.name,
+      });
+      if (!app) return undefined;
 
-    if (!appObject) {
+      return {
+        id: app.id,
+        name: app.name,
+        description: app.description ?? undefined,
+        methods: toRecord(app.methods, toAppMethod),
+        owner: app.owner,
+        createdAt: Number(app.created_at),
+        updatedAt: Number(app.updated_at),
+        version: Number(app.version),
+        instances: app.instances.contents,
+      };
+    } catch (error) {
+      console.error("Error fetching app:", error);
       return undefined;
     }
+  }
 
-    // Parse methods from VecMap structure
-    const methods: Record<string, AppMethod> = {};
-    const methodsData = (appObject as any)?.methods?.fields?.contents;
-    if (methodsData && Array.isArray(methodsData)) {
-      for (const entry of methodsData) {
-        const key = entry?.fields?.key;
-        const value = entry?.fields?.value?.fields;
-        if (key && value) {
-          methods[key] = {
-            description: value.description ?? undefined,
-            developer: value.developer,
-            agent: value.agent,
-            agentMethod: value.agent_method,
-          };
-        }
-      }
-    }
-
-    // Parse instances from VecSet structure
-    const instances: string[] = [];
-    const instancesData = (appObject as any)?.instances?.fields?.contents;
-    if (instancesData && Array.isArray(instancesData)) {
-      for (const instance of instancesData) {
-        if (instance?.fields?.key) {
-          instances.push(instance.fields.key);
-        }
-      }
-    }
-
-    const app = {
-      id: (appObject as any)?.id?.id,
-      name: (appObject as any).name,
-      description: (appObject as any)?.description ?? undefined,
-      methods,
-      owner: (appObject as any).owner,
-      createdAt: Number((appObject as any).created_at),
-      updatedAt: Number((appObject as any).updated_at),
-      version: Number((appObject as any).version),
-      instances,
-    };
-
-    // Check for essential fields
-    if (!app.id || !app.name || !app.owner) {
-      return undefined;
-    }
-
-    return app as SilvanaApp;
+  /** Reads an entry of one of the registry's tables. */
+  private async readEntry<T>(
+    table: "developers" | "developers_index" | "apps",
+    struct: BcsType<T, any>,
+    name: { type: string; key: string }
+  ): Promise<T | undefined> {
+    const registry = await readObject(this.registry);
+    if (!registry) return undefined;
+    const { id } = decodeObject(SilvanaRegistryBcs, registry)[table];
+    return readTableEntry(struct, { tableId: id, ...name });
   }
 
   createApp(params: {
@@ -748,8 +674,11 @@ export class AgentRegistry {
 
       // Parse image_source to extract repository and tag
       const colonPos = dockerImage.lastIndexOf(":");
-      const repository =
-        colonPos !== -1 ? dockerImage.slice(0, colonPos) : dockerImage;
+      const name = (
+        colonPos !== -1 ? dockerImage.slice(0, colonPos) : dockerImage
+      ).replace(/^docker\.io\//, "");
+      // Docker Hub keeps the images without a namespace, such as `nginx`, in `library`
+      const repository = name.includes("/") ? name : `library/${name}`;
       const tag = colonPos !== -1 ? dockerImage.slice(colonPos + 1) : "latest";
 
       // 1. Get token
@@ -862,4 +791,14 @@ export class AgentRegistry {
       return undefined;
     }
   }
+}
+
+function toAgentMethod(method: typeof AgentMethodBcs.$inferType): AgentMethod {
+  return {
+    dockerImage: method.docker_image,
+    dockerSha256: method.docker_sha256 ?? undefined,
+    minMemoryGb: method.min_memory_gb,
+    minCpuCores: method.min_cpu_cores,
+    requiresTee: method.requires_tee,
+  };
 }

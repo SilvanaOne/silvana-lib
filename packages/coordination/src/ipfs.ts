@@ -1,15 +1,51 @@
 import { PinataSDK } from "pinata";
+import { readEnv } from "./env.js";
+import { errorText } from "./error-text.js";
 
-// IPFS
-const pinataJwt = process.env.PINATA_JWT;
-const pinataGateway = process.env.PINATA_GATEWAY_URL;
-const pinataGatewayKey = process.env.PINATA_GATEWAY_API_KEY;
+const DEFAULT_GATEWAY = "https://gateway.pinata.cloud";
 
-const pinata = new PinataSDK({
-  pinataJwt,
-  pinataGateway,
-  pinataGatewayKey,
-});
+// Read on every call, so that no key is touched when a browser only loads the package.
+function getPinataConfig() {
+  return {
+    pinataJwt: readEnv(() => process.env.PINATA_JWT),
+    pinataGateway: readEnv(() => process.env.PINATA_GATEWAY_URL),
+    pinataGatewayKey: readEnv(() => process.env.PINATA_GATEWAY_API_KEY),
+  };
+}
+
+function requirePinataConfig() {
+  const { pinataJwt, pinataGateway, pinataGatewayKey } = getPinataConfig();
+  if (!pinataJwt || !pinataGateway || !pinataGatewayKey) {
+    throw new Error(
+      "PINATA_JWT, PINATA_GATEWAY_URL, or PINATA_GATEWAY_API_KEY is not set"
+    );
+  }
+  return {
+    pinataJwt,
+    pinataGateway: normalizeGateway(pinataGateway),
+    pinataGatewayKey,
+  };
+}
+
+/** Accepts a host or a URL, and a trailing slash or `/ipfs/`. */
+function normalizeGateway(gateway: string): string {
+  const url = /^https?:\/\//.test(gateway) ? gateway : `https://${gateway}`;
+  return url.replace(/\/+$/, "").replace(/\/ipfs$/, "");
+}
+
+/**
+ * The reason of an error for the log. When `fetch()` can't use a URL or a header, its error quotes it, and with it
+ * the key in the URL or the JWT in the header. Both are left out here.
+ */
+function errorTextWithoutKeys(error: any): string {
+  // the reason why a request failed is in `cause`
+  return [error, error?.cause]
+    .filter(Boolean)
+    .map(errorText)
+    .join(": ")
+    .replace(/(pinataGatewayToken=|Bearer ).*/s, "$1***")
+    .replace(/\/\/.*@/s, "//***@"); // a user name and a password
+}
 
 export async function saveToIPFS(params: {
   data: string;
@@ -19,11 +55,7 @@ export async function saveToIPFS(params: {
   description?: string;
 }): Promise<string | undefined> {
   try {
-    if (!pinataJwt || !pinataGateway || !pinataGatewayKey) {
-      throw new Error(
-        "PINATA_JWT, PINATA_GATEWAY_URL, or PINATA_GATEWAY_API_KEY is not set"
-      );
-    }
+    const pinata = new PinataSDK(requirePinataConfig());
     const { data, filename, owner, days, description } = params;
     if (data === undefined || data === null) throw new Error("data is not set");
     if (typeof data !== "string") throw new Error("data is not a string");
@@ -55,7 +87,7 @@ export async function saveToIPFS(params: {
     console.log("IPFS: ", upload.cid);
     return upload.cid;
   } catch (error: any) {
-    console.error("Save to IPFS failed", error.message);
+    console.error("Save to IPFS failed", errorTextWithoutKeys(error));
     return undefined;
   }
 }
@@ -68,11 +100,7 @@ export async function readFromIPFS(params: {
     throw new Error("blobId is not set");
   }
   try {
-    if (!pinataJwt || !pinataGateway || !pinataGatewayKey) {
-      throw new Error(
-        "PINATA_JWT, PINATA_GATEWAY_URL, or PINATA_GATEWAY_API_KEY is not set"
-      );
-    }
+    requirePinataConfig();
     const url = await getIPFSUrl({ blobId });
     const response = await fetch(url);
     if (!response.ok) {
@@ -81,7 +109,7 @@ export async function readFromIPFS(params: {
     const data = await response.text();
     return data;
   } catch (error: any) {
-    console.error("Read from IPFS failed", error);
+    console.error("Read from IPFS failed", errorTextWithoutKeys(error));
     return undefined;
   }
 }
@@ -91,15 +119,12 @@ export async function getIPFSUrl(params: { blobId: string }): Promise<string> {
   if (!blobId) {
     throw new Error("blobId is not set");
   }
-  const gateway =
-    process.env.PINATA_GATEWAY_URL ?? "https://gateway.pinata.cloud/ipfs/";
-  const apiToken = process.env.PINATA_GATEWAY_API_KEY;
+  const { pinataGateway, pinataGatewayKey } = getPinataConfig();
 
   const url =
-    "https://" +
-    gateway +
+    normalizeGateway(pinataGateway || DEFAULT_GATEWAY) +
     "/ipfs/" +
     blobId +
-    (apiToken ? "?pinataGatewayToken=" + apiToken : "");
+    (pinataGatewayKey ? "?pinataGatewayToken=" + pinataGatewayKey : "");
   return url;
 }

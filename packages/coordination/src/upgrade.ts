@@ -1,6 +1,5 @@
 import { Secp256k1Keypair } from "@mysten/sui/keypairs/secp256k1";
 import { Transaction, UpgradePolicy } from "@mysten/sui/transactions";
-import { suiClient } from "./sui-client.js";
 
 export async function buildUpgradeTx(params: {
   modules: string[];
@@ -41,21 +40,11 @@ export async function buildUpgradeTx(params: {
     target: "0x2::package::commit_upgrade",
     arguments: [tx.object(upgradeCap), upgradeData],
   });
-  const paginatedCoins = await suiClient.getCoins({
-    owner: address,
-  });
-  const coins = paginatedCoins.data.map((coin) => {
-    return {
-      objectId: coin.coinObjectId,
-      version: coin.version,
-      digest: coin.digest,
-    };
-  });
 
+  // The SDK selects the gas coins and finds the budget with a simulation. The network refuses a budget below
+  // its minimum, which grows with the package and is above 1 SUI on testnet even for a small one.
   tx.setSender(address);
   tx.setGasOwner(address);
-  tx.setGasPayment(coins);
-  tx.setGasBudget(300_000_000);
 
   return { tx };
 }

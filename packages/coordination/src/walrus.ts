@@ -1,5 +1,9 @@
-export const walrusDaemon = (process.env.NEXT_PUBLIC_WALRUS_DAEMON ||
-  process.env.WALRUS_DAEMON ||
+import { readEnv } from "./env.js";
+
+export const walrusDaemon = (readEnv(
+  () => process.env.NEXT_PUBLIC_WALRUS_DAEMON
+) ||
+  readEnv(() => process.env.WALRUS_DAEMON) ||
   "testnet") as "local" | "testnet";
 const daemon: "local" | "testnet" =
   walrusDaemon === "local" ? "local" : "testnet";

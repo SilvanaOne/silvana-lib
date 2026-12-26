@@ -1,9 +1,18 @@
 {
-  "extends": "../../tsconfig.json",
   "compilerOptions": {
     "rootDir": "./src",
     "outDir": "./dist/node",
-    "composite": true
+    "composite": true,
+    "target": "ESNext",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"], // TypeScript 6 no longer includes @types packages by itself
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "declaration": true,
+    "noEmitOnError": true, // avoid accidentally shipping with type errors
+    "sourceMap": true,
+    "skipLibCheck": true
   },
   "include": ["src/**/*"],
   "exclude": ["dist/**", "node_modules"]

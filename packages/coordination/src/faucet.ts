@@ -1,6 +1,7 @@
 "use server";
 
-import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
+import { readEnv } from "./env.js";
+import { toKeyPair } from "./secret-key.js";
 
 export async function silvanaFaucet(params: {
   address: string;
@@ -109,7 +110,7 @@ export async function silvanaFaucetReturnKey(params: {
   const address =
     params.address ??
     (params.secretKey
-      ? Ed25519Keypair.fromSecretKey(params.secretKey).toSuiAddress()
+      ? toKeyPair(params.secretKey).toSuiAddress()
       : undefined);
   if (!address) {
     return {
@@ -137,7 +138,9 @@ export async function silvanaFaucetReturnKey(params: {
 }
 
 function silvanaFaucetEndpoint(): string {
-  const silvanaFaucetEndpoint = process.env.SILVANA_FAUCET_ENDPOINT!;
+  const silvanaFaucetEndpoint = readEnv(
+    () => process.env.SILVANA_FAUCET_ENDPOINT
+  );
   if (!silvanaFaucetEndpoint) {
     throw new Error("SILVANA_FAUCET_ENDPOINT is not set");
   }

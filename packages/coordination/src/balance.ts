@@ -1,21 +1,28 @@
-import { CoinBalance } from "@mysten/sui/client";
-import { suiClient } from "@silvana-one/coordination";
 import { MIST_PER_SUI } from "@mysten/sui/utils";
-import { Ed25519Keypair } from "@mysten/sui/keypairs/ed25519";
+import { errorText } from "./error-text.js";
+import { toKeyPair } from "./secret-key.js";
+import { getSuiClient } from "./sui-client.js";
 
-export function suiBalance(balance: CoinBalance): number {
-  return Number.parseInt(balance.totalBalance) / Number(MIST_PER_SUI);
+/**
+ * Converts a balance to SUI.
+ * @param balance the `balance` that `core.getBalance()` of the SDK returns, or the object that the former
+ * JSON-RPC client returned
+ */
+export function suiBalance(
+  balance: { balance: string } | { totalBalance: string }
+): number {
+  const mist = "balance" in balance ? balance.balance : balance.totalBalance;
+  return Number.parseInt(mist) / Number(MIST_PER_SUI);
 }
 
 export async function getSuiBalance(address: string): Promise<number> {
   try {
-    const balance = await suiClient.getBalance({
+    const { balance } = await getSuiClient().core.getBalance({
       owner: address,
-      coinType: "0x2::sui::SUI",
     });
     return suiBalance(balance);
   } catch (error: any) {
-    console.error("getSuiBalance error:", error?.message);
+    console.error("getSuiBalance error:", errorText(error));
     return 0;
   }
 }
@@ -23,7 +30,5 @@ export async function getSuiBalance(address: string): Promise<number> {
 export async function getSuiAddress(params: {
   secretKey: string;
 }): Promise<string> {
-  return Ed25519Keypair.fromSecretKey(params.secretKey)
-    .getPublicKey()
-    .toSuiAddress();
+  return toKeyPair(params.secretKey).getPublicKey().toSuiAddress();
 }

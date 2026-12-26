@@ -5,19 +5,20 @@
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
-    "@mysten/sui": "^1.45.2",
-    "js-sha256": "^0.11.1",
-    "mina-signer": "3.1.0",
-    "nanoid": "^5.1.11",
-    "pinata": "^2.5.6"
+    "js-sha256": "^1.1.0",
+    "mina-signer": "4.1.0",
+    "nanoid": "^6.0.2",
+    "pinata": "^2.8.0"
   },
   "devDependencies": {
-    "@types/node": "^25.9.1",
-    "esbuild": "^0.28.0",
-    "typescript": "^5.9.3"
+    "@mysten/sui": "3.2.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3"
   },
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=26"
   },
   "exports": {
     "types": "./dist/node/index.d.ts",
@@ -33,6 +34,7 @@
     "src",
     "package.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "homepage": "https://docs.silvana.one",
@@ -45,6 +47,9 @@
   ],
   "license": "Apache-2.0",
   "main": "dist/web/index.js",
+  "peerDependencies": {
+    "@mysten/sui": "^3.2.0"
+  },
   "publishConfig": {
     "access": "public"
   },
@@ -52,14 +57,13 @@
   "scripts": {
     "build": "rm -rf dist && tsc && tsc --build tsconfig.web.json && node build-cjs.js",
     "release": "npm publish --access public",
-    "test": "NODE_NO_WARNINGS=1 node --loader=ts-node/esm --enable-source-maps -r dotenv/config --require dotenv/config --env-file=.env --test",
-    "mvr": "npm run test test/mvr.test.ts",
-    "agent": "npm run test test/agent.test.ts",
-    "job": "npm run test test/job.test.ts",
-    "app": "npm run test test/app.test.ts",
-    "getapp": "npm run test test/getapp.test.ts",
-    "keypair": "npm run test test/keypair.test.ts",
-    "app-instance": "npm run test test/app_instance.test.ts"
+    "test": "npm run test:offline",
+    "test:file": "node --env-file-if-exists=.env --import tsx --test",
+    "test:offline": "npm run test:file -- test/bcs.test.ts test/browser.test.ts test/execute.test.ts test/getters.test.ts test/keypair.test.ts test/mina-signer.test.ts test/modules.test.ts test/sui-client.test.ts test/tx-result.test.ts",
+    "test:read": "npm run test:file -- test/read.test.ts test/move-calls.test.ts",
+    "test:write": "npm run test:file -- test/write.test.ts",
+    "mvr": "npm run test:file -- test/mvr.test.ts",
+    "keypair": "npm run test:file -- test/keypair.test.ts"
   },
   "type": "module",
   "types": "./dist/node/index.d.ts"

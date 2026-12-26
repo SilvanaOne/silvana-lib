@@ -1,9 +1,10 @@
+/** Runs `sui move build`. This needs version 1.63.3 or newer of the `sui` command. */
 export async function buildMovePackage(path: string): Promise<{
   modules: string[];
   dependencies: string[];
   digest: number[];
 }> {
-  const { execSync } = await import("child_process");
+  const { execFileSync } = await import("child_process");
   let bytes:
     | {
         modules: string[];
@@ -14,8 +15,17 @@ export async function buildMovePackage(path: string): Promise<{
 
   console.log("Running sui client publish command...");
   try {
-    const output = execSync(
-      `sui move build --dump-bytecode-as-base64 --ignore-chain --path ${path}`,
+    // without a shell, which would split a path with spaces and run commands in it
+    const output = execFileSync(
+      "sui",
+      [
+        "move",
+        "build",
+        "--dump-bytecode-as-base64",
+        "--no-tree-shaking",
+        "--path",
+        path,
+      ],
       {
         encoding: "utf-8",
       }

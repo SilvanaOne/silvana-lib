@@ -1,54 +1,70 @@
-import { getFullnodeUrl, SuiClient, SuiEvent } from "@mysten/sui/client";
-import { namedPackagesPlugin, Transaction } from "@mysten/sui/transactions";
+import type { ClientWithCoreApi } from "@mysten/sui/client";
+import { SuiGrpcClient } from "@mysten/sui/grpc";
+import { readEnv } from "./env.js";
 
 export type SuiNetwork = "testnet" | "devnet" | "localnet" | "mainnet";
-export const network: SuiNetwork = (process.env.NEXT_PUBLIC_SUI_CHAIN ||
-  process.env.SUI_CHAIN ||
-  "testnet") as SuiNetwork;
 
-if (!network) {
-  throw new Error("SUI_CHAIN is not set");
-}
+const DEFAULT_URLS: Record<SuiNetwork, string> = {
+  testnet: "https://fullnode.testnet.sui.io:443",
+  devnet: "https://fullnode.devnet.sui.io:443",
+  localnet: "http://127.0.0.1:9000",
+  mainnet: "https://fullnode.mainnet.sui.io:443",
+};
 
-if (network === "testnet") {
-  const plugin = namedPackagesPlugin({
-    url: "https://testnet.mvr.mystenlabs.com",
-  });
-  Transaction.registerGlobalSerializationPlugin("namedPackagesPlugin", plugin);
-}
+export const network: SuiNetwork = getNetwork();
 
-if (network === "mainnet") {
-  // TODO: use @mysten/mvr-static
-  const plugin = namedPackagesPlugin({
-    url: "https://mainnet.mvr.mystenlabs.com",
-  });
-  Transaction.registerGlobalSerializationPlugin("namedPackagesPlugin", plugin);
-}
-
-export const suiClient = new SuiClient({
-  url: getUrl(network),
+/** The default client: gRPC-web to a fullnode of `network`. `setSuiClient()` doesn't change it. */
+export const suiClient = new SuiGrpcClient({
+  network,
+  baseUrl: getUrl(network),
 });
 
-function getUrl(network: SuiNetwork) {
-  if (network === "testnet") {
-    return (
-      process.env.SUI_TESTNET_URL ||
-      process.env.NEXT_PUBLIC_SUI_TESTNET_URL ||
-      "https://rpc-testnet.suiscan.xyz:443"
+let currentClient: ClientWithCoreApi = suiClient;
+
+/** The client that every function of this package uses. */
+export function getSuiClient(): ClientWithCoreApi {
+  return currentClient;
+}
+
+/**
+ * Makes every function of this package use `client`, for example a `SuiGraphQLClient` or a gRPC client
+ * with another transport. It has to be a client for `network`, because the default registry package
+ * depends on that.
+ */
+export function setSuiClient(client: ClientWithCoreApi): void {
+  currentClient = client;
+}
+
+function getNetwork(): SuiNetwork {
+  const name =
+    readEnv(() => process.env.NEXT_PUBLIC_SUI_CHAIN) ||
+    readEnv(() => process.env.SUI_CHAIN) ||
+    "testnet";
+  if (!Object.hasOwn(DEFAULT_URLS, name)) {
+    throw new Error(
+      `Unknown Sui network "${name}". Set NEXT_PUBLIC_SUI_CHAIN or SUI_CHAIN to one of: ${Object.keys(
+        DEFAULT_URLS
+      ).join(", ")}`
     );
-  } else if (network === "devnet") {
-    return (
-      process.env.SUI_DEVNET_URL ||
-      process.env.NEXT_PUBLIC_SUI_DEVNET_URL ||
-      "https://rpc-ws-devnet.suiscan.xyz"
-    );
-  } else if (network === "mainnet") {
-    return (
-      process.env.SUI_MAINNET_URL ||
-      process.env.NEXT_PUBLIC_SUI_MAINNET_URL ||
-      "https://rpc-mainnet.suiscan.xyz:443"
-    );
-  } else {
-    return getFullnodeUrl(network);
   }
+  return name as SuiNetwork;
+}
+
+/** The base URL of a fullnode that serves gRPC-web. */
+function getUrl(network: SuiNetwork): string {
+  let url: string | undefined;
+  if (network === "testnet") {
+    url =
+      readEnv(() => process.env.SUI_TESTNET_URL) ||
+      readEnv(() => process.env.NEXT_PUBLIC_SUI_TESTNET_URL);
+  } else if (network === "devnet") {
+    url =
+      readEnv(() => process.env.SUI_DEVNET_URL) ||
+      readEnv(() => process.env.NEXT_PUBLIC_SUI_DEVNET_URL);
+  } else if (network === "mainnet") {
+    url =
+      readEnv(() => process.env.SUI_MAINNET_URL) ||
+      readEnv(() => process.env.NEXT_PUBLIC_SUI_MAINNET_URL);
+  }
+  return url || DEFAULT_URLS[network];
 }

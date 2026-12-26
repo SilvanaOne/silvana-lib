@@ -1,7 +1,7 @@
 import { Transaction } from "@mysten/sui/transactions";
 import { SUI_CLOCK_OBJECT_ID } from "@mysten/sui/utils";
+import { getJson, readJob, readObject } from "./objects.js";
 import { silvanaRegistryPackage } from "./package.js";
-import { fetchSuiDynamicField, fetchSuiObject } from "./fetch.js";
 
 export type JobStatus = 
   | { type: "Pending" }
@@ -18,14 +18,25 @@ export interface Job {
   app: string;
   appInstance: string;
   appInstanceMethod: string;
+  blockNumber?: number;
   sequences?: number[];
+  sequences1?: number[];
+  sequences2?: number[];
   data: Uint8Array;
   status: JobStatus;
   attempts: number;
+  /** Set only for a periodic job: the time between two runs in ms. */
+  intervalMs?: number;
+  /**
+   * When a periodic job can be started next, in ms since 1970. A failed attempt sets it for every job, but
+   * a one-time job can be started again at once.
+   */
+  nextScheduledAt?: number;
   createdAt: number;
   updatedAt: number;
 }
 
+/** @deprecated See `JobManager`. Use `CreateAppJobParams`. */
 export interface CreateJobParams {
   jobs: string; // Jobs object ID
   description?: string;
@@ -39,6 +50,10 @@ export interface CreateJobParams {
   data: Uint8Array;
 }
 
+/**
+ * @deprecated Use `AppInstanceManager`. The Move functions that this class calls are `public(package)`, so
+ * every transaction it builds fails. Jobs live inside an app instance, not in an object of their own.
+ */
 export class JobManager {
   private readonly jobs: string;
 
@@ -144,45 +159,10 @@ export class JobManager {
 
   async getJob(jobId: number): Promise<Job | undefined> {
     try {
-      const jobsObject = await fetchSuiObject(this.jobs);
-      if (!jobsObject) return undefined;
+      const jobs = await this.readJobs();
+      if (!jobs) return undefined;
 
-      const jobsTableId = (jobsObject as any)?.jobs?.fields?.id?.id;
-      if (!jobsTableId) return undefined;
-
-      const job = await fetchSuiDynamicField({
-        parentID: jobsTableId,
-        fieldName: "jobs",
-        type: "u64",
-        key: String(jobId),
-      });
-
-      if (!job) return undefined;
-
-      const parseStatus = (status: any): JobStatus => {
-        if (status?.Pending !== undefined) return { type: "Pending" };
-        if (status?.Running !== undefined) return { type: "Running" };
-        if (status?.Failed !== undefined) return { type: "Failed", error: status.Failed };
-        return { type: "Pending" };
-      };
-
-      return {
-        id: (job as any)?.id?.id,
-        jobId: Number((job as any).job_id),
-        description: (job as any)?.description ?? undefined,
-        developer: (job as any).developer,
-        agent: (job as any).agent,
-        agentMethod: (job as any).agent_method,
-        app: (job as any).app,
-        appInstance: (job as any).app_instance,
-        appInstanceMethod: (job as any).app_instance_method,
-        sequences: (job as any)?.sequences?.map((s: string) => Number(s)) ?? undefined,
-        data: new Uint8Array((job as any).data),
-        status: parseStatus((job as any).status),
-        attempts: Number((job as any).attempts),
-        createdAt: Number((job as any).created_at),
-        updatedAt: Number((job as any).updated_at),
-      };
+      return await readJob(jobs.jobs.id, jobId);
     } catch (error) {
       console.error("Error fetching job:", error);
       return undefined;
@@ -191,13 +171,10 @@ export class JobManager {
 
   async getPendingJobs(): Promise<number[]> {
     try {
-      const jobsObject = await fetchSuiObject(this.jobs);
-      if (!jobsObject) return [];
+      const jobs = await this.readJobs();
+      if (!jobs) return [];
 
-      const pendingJobs = (jobsObject as any)?.pending_jobs?.fields?.contents;
-      if (!Array.isArray(pendingJobs)) return [];
-
-      return pendingJobs.map((id: string) => Number(id));
+      return jobs.pending_jobs.contents.map(Number);
     } catch (error) {
       console.error("Error fetching pending jobs:", error);
       return [];
@@ -211,13 +188,18 @@ export class JobManager {
 
   async getMaxAttempts(): Promise<number> {
     try {
-      const jobsObject = await fetchSuiObject(this.jobs);
-      if (!jobsObject) return 3; // default value
+      const jobs = await this.readJobs();
+      if (!jobs) return 3; // default value
 
-      return Number((jobsObject as any)?.max_attempts ?? 3);
+      return Number(jobs.max_attempts);
     } catch (error) {
       console.error("Error fetching max attempts:", error);
       return 3;
     }
+  }
+
+  private async readJobs(): Promise<any | undefined> {
+    const object = await readObject(this.jobs);
+    return object && getJson(object);
   }
 }

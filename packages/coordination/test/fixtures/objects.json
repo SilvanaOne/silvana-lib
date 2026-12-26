@@ -1,0 +1,1116 @@
+{
+  "comment": "Objects on Sui testnet as the node returned them on 2026-12-24, `content` in base64. `dynamicFields` has the entries of the tables, by the id of the table, in the order of the node.",
+  "objects": [
+    {
+      "objectId": "0xa518e53248806fc2c18cc9c02f11a3b49d20e77127789c5d1f19c30a9005f6a6",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::registry::SilvanaRegistry",
+      "version": "1140672548",
+      "content": "pRjlMkiAb8LBjMnALxGjtJ0g53EneJxdHxnDCpAF9qYKV3JpdGUgdGVzdAEAAADWEYZRLzsqT1+i2YvKuPanOjgGse2WEWN/aUTHtOB555gp6eLpWIj6cn46Lx3KprXKG8PktcsrvjQEpCYPqv7LAQAAAAAAAABzVHThfS+hLUjlXHgpNWvVmq661pX3kYommg/fbyvi4QEAAAAAAAAAKKNvIKw93yhN2C9TunRJMfdhpB/lWJaHlWRcJHL/i8kEAAAAAAAAAB9qwGIm/zxkSo+gCfPDZoxLQFPWC1s5u6FJwJ+S/HdhAQAAAAAAAAA=",
+      "json": {
+        "admin": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "apps": {
+          "id": "0x28a36f20ac3ddf284dd82f53ba744931f761a41fe558968795645c2472ff8bc9",
+          "size": "4"
+        },
+        "apps_index": {
+          "id": "0x1f6ac06226ff3c644a8fa009f3c3668c4b4053d60b5b39bba149c09f92fc7761",
+          "size": "1"
+        },
+        "developers": {
+          "id": "0x9829e9e2e95888fa727e3a2f1dcaa6b5ca1bc3e4b5cb2bbe3404a4260faafecb",
+          "size": "1"
+        },
+        "developers_index": {
+          "id": "0x735474e17d2fa12d48e55c7829356bd59aaebad695f7918a269a0fdf6f2be2e1",
+          "size": "1"
+        },
+        "id": "0xa518e53248806fc2c18cc9c02f11a3b49d20e77127789c5d1f19c30a9005f6a6",
+        "name": "Write test",
+        "version": 1
+      }
+    },
+    {
+      "objectId": "0x1e8f7fa23f5754f425646504d1fb985ddfdbf93ee68b6fc8a228924f7b405db5",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::developer::Developer",
+      "version": "1140671197",
+      "content": "Ho9/oj9XVPQlZGUE0fuYXd/b+T7mi2/IoiiST3tAXbUFYWxpY2UPYWxpY2Utb24tZ2l0aHViAR1odHRwczovL2V4YW1wbGUuY29tL2FsaWNlLnBuZwETVGhlIGZpcnN0IGRldmVsb3BlcgEZaHR0cHM6Ly9leGFtcGxlLmNvbS9hbGljZWYInrV7M/BMaROXjPKX/wNb7zj5UtidJR0Q/52xBuoPAQAAAAAAAADWEYZRLzsqT1+i2YvKuPanOjgGse2WEWN/aUTHtOB550gWLKmiAQAASBYsqaIBAAABAAAAAAAAAA==",
+      "json": {
+        "agents": {
+          "id": "0x66089eb57b33f04c6913978cf297ff035bef38f952d89d251d10ff9db106ea0f",
+          "size": "1"
+        },
+        "created_at": "1798134568520",
+        "description": "The first developer",
+        "github": "alice-on-github",
+        "id": "0x1e8f7fa23f5754f425646504d1fb985ddfdbf93ee68b6fc8a228924f7b405db5",
+        "image": "https://example.com/alice.png",
+        "name": "alice",
+        "owner": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "site": "https://example.com/alice",
+        "updated_at": "1798134568520",
+        "version": "1"
+      }
+    },
+    {
+      "objectId": "0x57706ba89eec36049252664ebc73781b0856c4074710b5cb2a9a432627611aa7",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::developer::DeveloperNames",
+      "version": "1140671559",
+      "content": "V3BrqJ7sNgSSUmZOvHN4GwhWxAdHELXLKppDJidhGqfWEYZRLzsqT1+i2YvKuPanOjgGse2WEWN/aUTHtOB55wEFYWxpY2UDAAAAAAAAAA==",
+      "json": {
+        "developer": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "id": "0x57706ba89eec36049252664ebc73781b0856c4074710b5cb2a9a432627611aa7",
+        "names": [
+          "alice"
+        ],
+        "version": "3"
+      }
+    },
+    {
+      "objectId": "0xbe8e53f3780161168c462d81ff53732e2ff65d6c376855bf34c940e633322197",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp",
+      "version": "1140672517",
+      "content": "vo5T83gBYRaMRi2B/1NzLi/2XWw3aFW/NMlA5jMyIZcKcGFyYWxsZWwgMgAA1hGGUS87Kk9fotmLyrj2pzo4BrHtlhFjf2lEx7Tgeeccgi2pogEAAByCLamiAQAAAQAAAAAAAAAA",
+      "json": {
+        "created_at": "1798134661660",
+        "description": null,
+        "id": "0xbe8e53f3780161168c462d81ff53732e2ff65d6c376855bf34c940e633322197",
+        "instances": {
+          "contents": []
+        },
+        "methods": {
+          "contents": []
+        },
+        "name": "parallel 2",
+        "owner": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "updated_at": "1798134661660",
+        "version": "1"
+      }
+    },
+    {
+      "objectId": "0x10e51901fc5441121566958158f0dd004f3260453d53c77913aa3ca1925c3e2d",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp",
+      "version": "1140671752",
+      "content": "EOUZAfxUQRIVZpWBWPDdAE8yYEU9U8d5E6o8oZJcPi0IdGVzdF9hcHABE1RoZSBhcHAgb2YgdGhlIHRlc3QCA2FkZAESUHJvdmVzIGFuIGFkZGl0aW9uBWFsaWNlBnByb3ZlcgVwcm92ZQZzZXR0bGUABWFsaWNlBnByb3ZlcgVtZXJnZdYRhlEvOypPX6LZi8q49qc6OAax7ZYRY39pRMe04HnnVxwsqaIBAABXHCypogEAAAEAAAAAAAAAAkBdlLhgIBPgJsaP6i1TuJmFtMsRkYs8nM8qnUljR9f2CKLMplQ5o3W2csWgfGwj9PDz2XVj3T3lUUk6pIexkMA=",
+      "json": {
+        "created_at": "1798134570071",
+        "description": "The app of the test",
+        "id": "0x10e51901fc5441121566958158f0dd004f3260453d53c77913aa3ca1925c3e2d",
+        "instances": {
+          "contents": [
+            "0x405d94b8602013e026c68fea2d53b89985b4cb11918b3c9ccf2a9d496347d7f6",
+            "0x08a2cca65439a375b672c5a07c6c23f4f0f3d97563dd3de551493aa487b190c0"
+          ]
+        },
+        "methods": {
+          "contents": [
+            {
+              "key": "add",
+              "value": {
+                "agent": "prover",
+                "agent_method": "prove",
+                "description": "Proves an addition",
+                "developer": "alice"
+              }
+            },
+            {
+              "key": "settle",
+              "value": {
+                "agent": "prover",
+                "agent_method": "merge",
+                "description": null,
+                "developer": "alice"
+              }
+            }
+          ]
+        },
+        "name": "test_app",
+        "owner": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "updated_at": "1798134570071",
+        "version": "1"
+      }
+    },
+    {
+      "objectId": "0x2f7324ba7b2d99ce20e7229f1f0abadcae0fe21090b996726686f4e4ff773994",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp",
+      "version": "1140672489",
+      "content": "L3Mkunstmc4g5yKfHwq63K4P4hCQuZZyZob05P93OZQKcGFyYWxsZWwgMQAA1hGGUS87Kk9fotmLyrj2pzo4BrHtlhFjf2lEx7Tgeeeoei2pogEAAKh6LamiAQAAAQAAAAAAAAAA",
+      "json": {
+        "created_at": "1798134659752",
+        "description": null,
+        "id": "0x2f7324ba7b2d99ce20e7229f1f0abadcae0fe21090b996726686f4e4ff773994",
+        "instances": {
+          "contents": []
+        },
+        "methods": {
+          "contents": []
+        },
+        "name": "parallel 1",
+        "owner": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "updated_at": "1798134659752",
+        "version": "1"
+      }
+    },
+    {
+      "objectId": "0xc4bbe399cc110f869321b777318d409378094126a1af49d39fb511e7fc74882d",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp",
+      "version": "1140672548",
+      "content": "xLvjmcwRD4aTIbd3MY1Ak3gJQSahr0nTn7UR5/x0iC0KcGFyYWxsZWwgMwAA1hGGUS87Kk9fotmLyrj2pzo4BrHtlhFjf2lEx7Tgeedyii2pogEAAHKKLamiAQAAAQAAAAAAAAAA",
+      "json": {
+        "created_at": "1798134663794",
+        "description": null,
+        "id": "0xc4bbe399cc110f869321b777318d409378094126a1af49d39fb511e7fc74882d",
+        "instances": {
+          "contents": []
+        },
+        "methods": {
+          "contents": []
+        },
+        "name": "parallel 3",
+        "owner": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "updated_at": "1798134663794",
+        "version": "1"
+      }
+    },
+    {
+      "objectId": "0xe55db69b568997d1fa168541061acf3c4015bb2d3c5accb13e34f4314f8d836b",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::agent::Agent",
+      "version": "1140671285",
+      "content": "5V22m1aJl9H6FoVBBhrPPEAVuy08WsyxPjT0MU+Ng2sGcHJvdmVyAR5odHRwczovL2V4YW1wbGUuY29tL3Byb3Zlci5wbmcBIFRlc3QgYWdlbnQgZm9yIGF1dG9tYXRlZCB0ZXN0aW5nAAILc3VpOnRlc3RuZXQLbWluYTpkZXZuZXQCBXByb3ZlGmRvY2tlci5pby9leGFtcGxlL3Byb3ZlcjoxAUBhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiLAERAAEFbWVyZ2UaZG9ja2VyLmlvL2V4YW1wbGUvcHJvdmVyOjIAAQACAAABGmRvY2tlci5pby9leGFtcGxlL3Byb3ZlcjoxAUBhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiLAERAAHqISypogEAAFw5LKmiAQAABAAAAAAAAAA=",
+      "json": {
+        "chains": [
+          "sui:testnet",
+          "mina:devnet"
+        ],
+        "created_at": "1798134571498",
+        "default_method": {
+          "docker_image": "docker.io/example/prover:1",
+          "docker_sha256": "abababababababababababababababababababababababababababababababab",
+          "min_cpu_cores": 17,
+          "min_memory_gb": 300,
+          "requires_tee": true
+        },
+        "description": "Test agent for automated testing",
+        "id": "0xe55db69b568997d1fa168541061acf3c4015bb2d3c5accb13e34f4314f8d836b",
+        "image": "https://example.com/prover.png",
+        "methods": {
+          "contents": [
+            {
+              "key": "prove",
+              "value": {
+                "docker_image": "docker.io/example/prover:1",
+                "docker_sha256": "abababababababababababababababababababababababababababababababab",
+                "min_cpu_cores": 17,
+                "min_memory_gb": 300,
+                "requires_tee": true
+              }
+            },
+            {
+              "key": "merge",
+              "value": {
+                "docker_image": "docker.io/example/prover:2",
+                "docker_sha256": null,
+                "min_cpu_cores": 2,
+                "min_memory_gb": 1,
+                "requires_tee": false
+              }
+            }
+          ]
+        },
+        "name": "prover",
+        "site": null,
+        "updated_at": "1798134577500",
+        "version": "4"
+      }
+    },
+    {
+      "objectId": "0x405d94b8602013e026c68fea2d53b89985b4cb11918b3c9ccf2a9d496347d7f6",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::app_instance::AppInstance",
+      "version": "1140671702",
+      "content": "QF2UuGAgE+Amxo/qLVO4mYW0yxGRizyczyqdSWNH1/YIdGVzdF9hcHAAAAACA2FkZAESUHJvdmVzIGFuIGFkZGl0aW9uBWFsaWNlBnByb3ZlcgVwcm92ZQZzZXR0bGUABWFsaWNlBnByb3ZlcgVtZXJnZSMHe4TVLDLXUVAnfeFbQi4QrWAQ8RYCYV659Sj5iGO9AAAAAAAAAAD8dIDwf7fcjcqdHTQ5VgMglUj/pyMUTC6MjfvMfF5RNQAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACaefO1XAK19qhSs6bPR+M6zfQOtTzQtlwMVtOAQlWaUAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALJHOdEaM5OmzJxivG2QtrlZYw1fmmuFfMGxHPOEO1ZIAAAAAAAAAAAAAAAAAAAAAAAfyeb9lyZMczsPnw7s3E5pBENZYPaQgLM8STxWgWnFMwEAAAAAAAAAANhBM66OzJYY4nzBZqeu3/xFPXNSTnXtYamCKrDt0DI3AQAAAAAAAABFXnj4HPR34T0uSyKT5e7iLH8SsPVY4Mi2zeiXshiFAUhLu4Bvkfsms4HSE+rhsQMCt93xXQJW2sE8DrvVGAiwAAAAAAAAAAAAAIAzJVxNST9x+aZkC/hQGONRJ/xSRjwokpLNGqw5DZkta7Rx+iNFz4owGwMhMi4uQr46BDvZVnaPRtyUKr9yhekAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAMAAAAAAAAAANYRhlEvOypPX6LZi8q49qc6OAax7ZYRY39pRMe04HnnAQAAAAAAAACjpyypogEAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYOoAAAAAAACjpyypogEAAKOnLKmiAQAA",
+      "json": {
+        "admin": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "block_number": "1",
+        "blocks": {
+          "id": "0x1fc9e6fd97264c733b0f9f0eecdc4e6904435960f69080b33c493c568169c533",
+          "size": "1"
+        },
+        "created_at": "1798134605731",
+        "description": null,
+        "id": "0x405d94b8602013e026c68fea2d53b89985b4cb11918b3c9ccf2a9d496347d7f6",
+        "isPaused": false,
+        "jobs": {
+          "failed_jobs_count": "0",
+          "failed_jobs_index": {
+            "contents": []
+          },
+          "id": "0x8033255c4d493f71f9a6640bf85018e35127fc52463c289292cd1aac390d992d",
+          "jobs": {
+            "id": "0x6bb471fa2345cf8a301b0321322e2e42be3a043bd956768f46dc942abf7285e9",
+            "size": "0"
+          },
+          "max_attempts": 3,
+          "next_job_sequence": "1",
+          "pending_jobs": {
+            "contents": []
+          },
+          "pending_jobs_count": "0",
+          "pending_jobs_indexes": {
+            "contents": []
+          }
+        },
+        "kv": {
+          "contents": []
+        },
+        "last_proved_block_number": "0",
+        "last_purged_sequence": "0",
+        "last_settled_block_number": "0",
+        "last_settled_sequence": "0",
+        "metadata": {
+          "contents": []
+        },
+        "methods": {
+          "contents": [
+            {
+              "key": "add",
+              "value": {
+                "agent": "prover",
+                "agent_method": "prove",
+                "description": "Proves an addition",
+                "developer": "alice"
+              }
+            },
+            {
+              "key": "settle",
+              "value": {
+                "agent": "prover",
+                "agent_method": "merge",
+                "description": null,
+                "developer": "alice"
+              }
+            }
+          ]
+        },
+        "min_time_between_blocks": "60000",
+        "previous_block_actions_state": {
+          "bytes": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        "previous_block_last_sequence": "0",
+        "previous_block_timestamp": "1798134605731",
+        "proof_calculations": {
+          "id": "0xd84133ae8ecc9618e27cc166a7aedffc453d73524e75ed61a9822ab0edd03237",
+          "size": "1"
+        },
+        "sequence": "0",
+        "sequence_state_manager": {
+          "highest_sequence": null,
+          "id": "0x455e78f81cf477e13d2e4b2293e5eee22c7f12b0f558e0c8b6cde897b2188501",
+          "lowest_sequence": null,
+          "sequence_states": {
+            "id": "0x484bbb806f91fb26b381d213eae1b10302b7ddf15d0256dac13c0ebbd51808b0",
+            "size": "0"
+          }
+        },
+        "settlements": {
+          "contents": []
+        },
+        "silvana_app_name": "test_app",
+        "state": {
+          "actions_commitment": {
+            "commitment": {
+              "bytes": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+            },
+            "id": "0xfc7480f07fb7dc8dca9d1d34395603209548ffa723144c2e8c8dfbcc7c5e5135",
+            "r_power": {
+              "bytes": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAE="
+            },
+            "sequence": "0"
+          },
+          "id": "0x23077b84d52c32d75150277de15b422e10ad6010f11602615eb9f528f98863bd",
+          "rollback": {
+            "end_sequence": "0",
+            "id": "0xb24739d11a3393a6cc9c62bc6d90b6b959630d5f9a6b857cc1b11cf3843b5648",
+            "rollback_sequences": {
+              "contents": []
+            },
+            "start_sequence": "0"
+          },
+          "sequence": "0",
+          "state": {
+            "id": "0x09a79f3b55c02b5f6a852b3a6cf47e33acdf40eb53cd0b65c0c56d38042559a5",
+            "size": "0"
+          },
+          "state_commitment": {
+            "bytes": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+          }
+        },
+        "updated_at": "1798134605731"
+      }
+    },
+    {
+      "objectId": "0x08a2cca65439a375b672c5a07c6c23f4f0f3d97563dd3de551493aa487b190c0",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::app_instance::AppInstance",
+      "version": "1140672389",
+      "content": "CKLMplQ5o3W2csWgfGwj9PDz2XVj3T3lUUk6pIexkMAIdGVzdF9hcHABE1RoZSBzZWNvbmQgaW5zdGFuY2UDA3VybBNodHRwczovL2V4YW1wbGUuY29tAAZubyBrZXkFZW1wdHkAAwVmaXJzdAExBnNlY29uZAh6d2VpIOKckwVlbXB0eQACA2FkZAESUHJvdmVzIGFuIGFkZGl0aW9uBWFsaWNlBnByb3ZlcgVwcm92ZQZzZXR0bGUABWFsaWNlBnByb3ZlcgVtZXJnZSgOTGxjZ90XeewoWxK+61IhVGvU8OF25qzBTrmQuTgBAQAAAAAAAACjp+Jw4VkYmn2u0ryFTx+cxg9xDVhhDz0JnztI358LMQEAAAAAAAAAIBSfqMIJq2Vf1ICjr/fRbccrajlD5Llfz3kJ9C2cF6VSICTkt+T+SBO0gHSBMy2pPpbclGLdM4mJBAvo7IUnx4OX6PoxJUPwvTGpvckALiAwxQG/zhwMnkYrxZ6neDwhTNwIAAAAAAAAACAH5m0m3ETwdKfVrDKD7T8xIiygy8cLYsvfs/IX5krNHHp56UdlaiWnTYc9+efc7ydmztHEies1Jh9aBHZosW/rAAAAAAAAAAABAAAAAAAAAAEBAAAAAAAAACAagH4rAzAp2NvqRJClAIHzW9dVgPo+KwCfXQ1C0y1+2bvAc4126pJHy0nlARzpr438xLaJC98MEydmG7jaC6nMAQAAAAAAAAACC21pbmE6ZGV2bmV0C21pbmE6ZGV2bmV0AAAAAAAAAAABC0I2Mi1hZGRyZXNzqGfkFLKNle+P9srydFOytH7miO28+WbbNWw0qDTAF+kAAAAAAAAAAAEBAAAAAAAAAAx6ZWtvOnRlc3RuZXQMemVrbzp0ZXN0bmV0AAAAAAAAAAAAwZ2bRraSHVZDgjmTtauqh0RCYR4wseulXSecIlNczOMAAAAAAAAAAABtvLKHMSIRwXsoPUrRFiB6PxjInyT55IwQObHSOPzEUwEAAAAAAAAAuYPt8eMa8shcmtZ9ApiTZKCO9M0+x1mKPByeTwzr7QMBGn5nodJbHJ5I/LGk2PoA9VWGEWvmqcMCl+glrN2yoQIAAAAAAAAAAQAAAAAAAAAAAQEAAAAAAAAAMZ9ZN5pQ95qYNI3wCnLNS9Ec0ocVd5k/9PibWjCnaLNieM1/TK6tmBba1M7FWvKfc9UVIQqmDTo4M1WwiA4auwMAAAAAAAAAAQAAAAAAAAABAwAAAAAAAAABAQAAAAAAAAABAAAAAAAAAAEFYWxpY2UBBnByb3ZlcgEFcHJvdmUBAQAAAAAAAAAFAAAAAAAAAAMCAAAAAAAAANYRhlEvOypPX6LZi8q49qc6OAax7ZYRY39pRMe04HnnAQAAAAAAAAD4tCypogEAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcBEBAAAAAAD4tCypogEAAPi0LKmiAQAA",
+      "json": {
+        "admin": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "block_number": "1",
+        "blocks": {
+          "id": "0xbbc0738d76ea9247cb49e5011ce9af8dfcc4b6890bdf0c1327661bb8da0ba9cc",
+          "size": "1"
+        },
+        "created_at": "1798134609144",
+        "description": "The second instance",
+        "id": "0x08a2cca65439a375b672c5a07c6c23f4f0f3d97563dd3de551493aa487b190c0",
+        "isPaused": false,
+        "jobs": {
+          "failed_jobs_count": "1",
+          "failed_jobs_index": {
+            "contents": [
+              "3"
+            ]
+          },
+          "id": "0x319f59379a50f79a98348df00a72cd4bd11cd2871577993ff4f89b5a30a768b3",
+          "jobs": {
+            "id": "0x6278cd7f4caead9816dad4cec55af29f73d515210aa60d3a383355b0880e1abb",
+            "size": "3"
+          },
+          "max_attempts": 3,
+          "next_job_sequence": "5",
+          "pending_jobs": {
+            "contents": [
+              "1"
+            ]
+          },
+          "pending_jobs_count": "1",
+          "pending_jobs_indexes": {
+            "contents": [
+              {
+                "key": "alice",
+                "value": {
+                  "contents": [
+                    {
+                      "key": "prover",
+                      "value": {
+                        "contents": [
+                          {
+                            "key": "prove",
+                            "value": {
+                              "contents": [
+                                "1"
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "kv": {
+          "contents": [
+            {
+              "key": "first",
+              "value": "1"
+            },
+            {
+              "key": "second",
+              "value": "zwei ✓"
+            },
+            {
+              "key": "empty",
+              "value": ""
+            }
+          ]
+        },
+        "last_proved_block_number": "0",
+        "last_purged_sequence": "0",
+        "last_settled_block_number": "0",
+        "last_settled_sequence": "0",
+        "metadata": {
+          "contents": [
+            {
+              "key": "url",
+              "value": "https://example.com"
+            },
+            {
+              "key": "",
+              "value": "no key"
+            },
+            {
+              "key": "empty",
+              "value": ""
+            }
+          ]
+        },
+        "methods": {
+          "contents": [
+            {
+              "key": "add",
+              "value": {
+                "agent": "prover",
+                "agent_method": "prove",
+                "description": "Proves an addition",
+                "developer": "alice"
+              }
+            },
+            {
+              "key": "settle",
+              "value": {
+                "agent": "prover",
+                "agent_method": "merge",
+                "description": null,
+                "developer": "alice"
+              }
+            }
+          ]
+        },
+        "min_time_between_blocks": "70000",
+        "previous_block_actions_state": {
+          "bytes": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        },
+        "previous_block_last_sequence": "0",
+        "previous_block_timestamp": "1798134609144",
+        "proof_calculations": {
+          "id": "0x6dbcb287312211c17b283d4ad116207a3f18c89f24f9e48c1039b1d238fcc453",
+          "size": "1"
+        },
+        "sequence": "2",
+        "sequence_state_manager": {
+          "highest_sequence": "1",
+          "id": "0xb983edf1e31af2c85c9ad67d02989364a08ef4cd3ec7598a3c1c9e4f0cebed03",
+          "lowest_sequence": "0",
+          "sequence_states": {
+            "id": "0x011a7e67a1d25b1c9e48fcb1a4d8fa00f55586116be6a9c30297e825acddb2a1",
+            "size": "2"
+          }
+        },
+        "settlements": {
+          "contents": [
+            {
+              "key": "mina:devnet",
+              "value": {
+                "block_settlements": {
+                  "id": "0xa867e414b28d95ef8ff6caf27453b2b47ee688edbcf966db356c34a834c017e9",
+                  "size": "0"
+                },
+                "chain": "mina:devnet",
+                "last_settled_block_number": "0",
+                "settlement_address": "B62-address",
+                "settlement_job": "1"
+              }
+            },
+            {
+              "key": "zeko:testnet",
+              "value": {
+                "block_settlements": {
+                  "id": "0xc19d9b46b6921d5643823993b5abaa874442611e30b1eba55d279c22535ccce3",
+                  "size": "0"
+                },
+                "chain": "zeko:testnet",
+                "last_settled_block_number": "0",
+                "settlement_address": null,
+                "settlement_job": null
+              }
+            }
+          ]
+        },
+        "silvana_app_name": "test_app",
+        "state": {
+          "actions_commitment": {
+            "commitment": {
+              "bytes": "JOS35P5IE7SAdIEzLak+ltyUYt0ziYkEC+jshSfHg5c="
+            },
+            "id": "0xa3a7e270e159189a7daed2bc854f1f9cc60f710d58610f3d099f3b48df9f0b31",
+            "r_power": {
+              "bytes": "FJ+owgmrZV/UgKOv99FtxytqOUPkuV/PeQn0LZwXpVI="
+            },
+            "sequence": "1"
+          },
+          "id": "0x280e4c6c6367dd1779ec285b12beeb5221546bd4f0e176e6acc14eb990b93801",
+          "rollback": {
+            "end_sequence": "1",
+            "id": "0x7a79e947656a25a74d873df9e7dcef2766ced1c489eb35261f5a047668b16feb",
+            "rollback_sequences": {
+              "contents": [
+                {
+                  "key": "1",
+                  "value": "GoB+KwMwKdjb6kSQpQCB81vXVYD6PisAn10NQtMtftk="
+                }
+              ]
+            },
+            "start_sequence": "0"
+          },
+          "sequence": "1",
+          "state": {
+            "id": "0xe8fa312543f0bd31a9bdc9002e2030c501bfce1c0c9e462bc59ea7783c214cdc",
+            "size": "8"
+          },
+          "state_commitment": {
+            "bytes": "B+ZtJtxE8HSn1awyg+0/MSIsoMvHC2LL37PyF+ZKzRw="
+          }
+        },
+        "updated_at": "1798134609144"
+      }
+    },
+    {
+      "objectId": "0x06c92a6416a22429971346c55530009a3bf167d18673e437c92d47d5bed8a1b2",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::jobs::Job",
+      "version": "1140672331",
+      "content": "BskqZBaiJCmXE0bFVTAAmjvxZ9GGc+Q3yS1H1b7YobIEAAAAAAAAAAEABWFsaWNlBnByb3ZlcgVwcm92ZQh0ZXN0X2FwcEAwOGEyY2NhNjU0MzlhMzc1YjY3MmM1YTA3YzZjMjNmNGYwZjNkOTc1NjNkZDNkZTU1MTQ5M2FhNDg3YjE5MGMwA2FkZAEAAAAAAAAAAAEAAQIAAAAAAQAAAP///////x8AAAABAQAAvUstqaIBAACCUC2pogEAAA==",
+      "json": {
+        "agent": "prover",
+        "agent_method": "prove",
+        "app": "test_app",
+        "app_instance": "08a2cca65439a375b672c5a07c6c23f4f0f3d97563dd3de551493aa487b190c0",
+        "app_instance_method": "add",
+        "attempts": 1,
+        "block_number": "0",
+        "created_at": "1798134647741",
+        "data": "",
+        "description": "",
+        "developer": "alice",
+        "id": "0x06c92a6416a22429971346c55530009a3bf167d18673e437c92d47d5bed8a1b2",
+        "interval_ms": null,
+        "job_sequence": "4",
+        "next_scheduled_at": null,
+        "sequences": [],
+        "sequences1": [
+          "4294967296",
+          "9007199254740991"
+        ],
+        "sequences2": null,
+        "status": {
+          "@variant": "Running"
+        },
+        "updated_at": "1798134648962"
+      }
+    },
+    {
+      "objectId": "0xef84942237f9aa7979d7809b40d5824eb7fd2cb65ca796fad1e79aa0b7482410",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::jobs::Job",
+      "version": "1140672270",
+      "content": "74SUIjf5qnl514CbQNWCTrf9LLZcp5b60eeaoLdIJBADAAAAAAAAAAAFYWxpY2UGcHJvdmVyBXByb3ZlCHRlc3RfYXBwQDA4YTJjY2E2NTQzOWEzNzViNjcyYzVhMDdjNmMyM2Y0ZjBmM2Q5NzU2M2RkM2RlNTUxNDkzYWE0ODdiMTkwYzADYWRkAAAAAAEDAh1BdHRlbXB0IDM6IGF1w59lciBCZXRyaWViIOKclwMAAa0ULqmiAQAA9wMtqaIBAAA7QC2pogEAAA==",
+      "json": {
+        "agent": "prover",
+        "agent_method": "prove",
+        "app": "test_app",
+        "app_instance": "08a2cca65439a375b672c5a07c6c23f4f0f3d97563dd3de551493aa487b190c0",
+        "app_instance_method": "add",
+        "attempts": 3,
+        "block_number": null,
+        "created_at": "1798134629367",
+        "data": "Aw==",
+        "description": null,
+        "developer": "alice",
+        "id": "0xef84942237f9aa7979d7809b40d5824eb7fd2cb65ca796fad1e79aa0b7482410",
+        "interval_ms": null,
+        "job_sequence": "3",
+        "next_scheduled_at": "1798134699181",
+        "sequences": null,
+        "sequences1": null,
+        "sequences2": null,
+        "status": {
+          "@variant": "Failed",
+          "pos0": "Attempt 3: außer Betrieb ✗"
+        },
+        "updated_at": "1798134644795"
+      }
+    },
+    {
+      "objectId": "0xbbc82d63c604f624324b074786b517d3632883dfab42258724ca9efa9ca618ca",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::jobs::Job",
+      "version": "1140671903",
+      "content": "u8gtY8YE9iQySwdHhrUX02Mog9+rQiWHJMqe+pymGMoBAAAAAAAAAAEMRXZlcnkgb3B0aW9uBWFsaWNlBnByb3ZlcgVwcm92ZQh0ZXN0X2FwcEAwOGEyY2NhNjU0MzlhMzc1YjY3MmM1YTA3YzZjMjNmNGYwZjNkOTc1NjNkZDNkZTU1MTQ5M2FhNDg3YjE5MGMwA2FkZAEFAAAAAAAAAAEDCwAAAAAAAAAMAAAAAAAAAA0AAAAAAAAAAQELAAAAAAAAAAECDAAAAAAAAAANAAAAAAAAAIACAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/wAAAZBfAQAAAAAAAfs7LqmiAQAAd8YsqaIBAABr3CypogEAAA==",
+      "json": {
+        "agent": "prover",
+        "agent_method": "prove",
+        "app": "test_app",
+        "app_instance": "08a2cca65439a375b672c5a07c6c23f4f0f3d97563dd3de551493aa487b190c0",
+        "app_instance_method": "add",
+        "attempts": 0,
+        "block_number": "5",
+        "created_at": "1798134613623",
+        "data": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKDhIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TFxsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w==",
+        "description": "Every option",
+        "developer": "alice",
+        "id": "0xbbc82d63c604f624324b074786b517d3632883dfab42258724ca9efa9ca618ca",
+        "interval_ms": "90000",
+        "job_sequence": "1",
+        "next_scheduled_at": "1798134709243",
+        "sequences": [
+          "11",
+          "12",
+          "13"
+        ],
+        "sequences1": [
+          "11"
+        ],
+        "sequences2": [
+          "12",
+          "13"
+        ],
+        "status": {
+          "@variant": "Pending"
+        },
+        "updated_at": "1798134619243"
+      }
+    },
+    {
+      "objectId": "0xe05c8e225efe597d3b55b003c9ccb042bfae1cd541635b45c3c6264e8386481b",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "4FyOIl7+WX07VbADycywQr+uHNVBY1tFw8YmToOGSBsCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAAAAAAFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "json": {
+        "id": "0xe05c8e225efe597d3b55b003c9ccb042bfae1cd541635b45c3c6264e8386481b",
+        "state": [
+          "1606938044258990275541962092341162602522202993782792835301376",
+          "5"
+        ]
+      }
+    },
+    {
+      "objectId": "0xfcdc45c083288d0182bbac74be733e4a72d381431b2874129c42b06a98305e6e",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "/NxFwIMojQGCu6x0vnM+SnLTgUMbKHQSnEKwapgwXm4CAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+      "json": {
+        "id": "0xfcdc45c083288d0182bbac74be733e4a72d381431b2874129c42b06a98305e6e",
+        "state": [
+          "0",
+          "6"
+        ]
+      }
+    },
+    {
+      "objectId": "0xde8338b5b13200a45e3557eb25a2c8bd92dc188858228fe4b97d622eac8637d5",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "3oM4tbEyAKReNVfrJaLIvZLcGIhYIo/kuX1iLqyGN9UB6AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "id": "0xde8338b5b13200a45e3557eb25a2c8bd92dc188858228fe4b97d622eac8637d5",
+        "state": [
+          "1256"
+        ]
+      }
+    },
+    {
+      "objectId": "0xfe83e5ab1fc45e322a13935037323febe39d7e67aa980fbce110d5dbe4a06cfb",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "/oPlqx/EXjIqE5NQNzI/6+OdfmeqmA+84RDV2+SgbPsBFAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "id": "0xfe83e5ab1fc45e322a13935037323febe39d7e67aa980fbce110d5dbe4a06cfb",
+        "state": [
+          "1300"
+        ]
+      }
+    },
+    {
+      "objectId": "0x0a07682e2a6ab5f618471ed27b525a5ac4f4bb0679d8c689cc6ea6b5c62b1542",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "CgdoLipqtfYYRx7Se1JaWsT0uwZ52MaJzG6mtcYrFUIB7wMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "id": "0x0a07682e2a6ab5f618471ed27b525a5ac4f4bb0679d8c689cc6ea6b5c62b1542",
+        "state": [
+          "1007"
+        ]
+      }
+    },
+    {
+      "objectId": "0x58e01940fc06ec84ee8eb627710034c0558f5211277731fa035a7a7bbfc335d3",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "WOAZQPwG7ITujrYncQA0wFWPUhEndzH6A1p6e7/DNdMBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "id": "0x58e01940fc06ec84ee8eb627710034c0558f5211277731fa035a7a7bbfc335d3",
+        "state": [
+          "1"
+        ]
+      }
+    },
+    {
+      "objectId": "0xa2fb555ae7a765df34333c4edc0ef9cad2e48d86bc93034e1d45ba68523a7d5e",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "ovtVWuenZd80MzxO3A75ytLkjYa8kwNOHUW6aFI6fV4B8gMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "id": "0xa2fb555ae7a765df34333c4edc0ef9cad2e48d86bc93034e1d45ba68523a7d5e",
+        "state": [
+          "1010"
+        ]
+      }
+    },
+    {
+      "objectId": "0x0c980717437db4c1b989eef2289a30901d98492ff0a9e00cb2d47abd27c385ec",
+      "type": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement",
+      "version": "1140671786",
+      "content": "DJgHF0N9tMG5ie7yKJowkB2YSS/wqeAMstR6vSfDhewB6AMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "json": {
+        "id": "0x0c980717437db4c1b989eef2289a30901d98492ff0a9e00cb2d47abd27c385ec",
+        "state": [
+          "1000"
+        ]
+      }
+    },
+    {
+      "objectId": "0x0e3fabfdffdcfd589a0840c23037a62e6fabf399cd2cd3e0a170473e6a3c0e71",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::developer::DeveloperNames",
+      "version": "671756982",
+      "content": "Dj+r/f/c/ViaCEDCMDemLm+r85nNLNPgoXBHPmo8DnHcig3UJgXJx47yQuHd7cHd3iCWj9VBqM3uZzzISwRCAgMHWmtOb2lkMgdaa05vaWQzB1prTm9pZDQDAAAAAAAAAA==",
+      "json": {
+        "developer": "0xdc8a0dd42605c9c78ef242e1ddedc1ddde20968fd541a8cdee673cc84b044202",
+        "id": "0x0e3fabfdffdcfd589a0840c23037a62e6fabf399cd2cd3e0a170473e6a3c0e71",
+        "names": [
+          "ZkNoid2",
+          "ZkNoid3",
+          "ZkNoid4"
+        ],
+        "version": "3"
+      }
+    },
+    {
+      "objectId": "0x39d75d7d3928810985ad7bbc10956387159cc838eef85113905982e6e1db865b",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::agent::Agent",
+      "version": "1140671390",
+      "content": "OdddfTkogQmFrXu8EJVjhxWcyDju+FETkFmC5uHbhlsGd29ya2VyARtodHRwczovL2V4YW1wbGUuY29tL25ldy5wbmcBB0NoYW5nZWQBF2h0dHBzOi8vZXhhbXBsZS5jb20vbmV3AQx6ZWtvOnRlc3RuZXQCAWEaZG9ja2VyLmlvL2V4YW1wbGUvcHJvdmVyOjEBQGFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWIsAREAAQFiGmRvY2tlci5pby9leGFtcGxlL3Byb3ZlcjoxAUBhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiLAERAAEBGmRvY2tlci5pby9leGFtcGxlL3Byb3ZlcjoxAUBhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiYWJhYmFiLAERAAGSQiypogEAAGVVLKmiAQAABQAAAAAAAAA=",
+      "json": {
+        "id": "0x39d75d7d3928810985ad7bbc10956387159cc838eef85113905982e6e1db865b",
+        "name": "worker",
+        "image": "https://example.com/new.png",
+        "description": "Changed",
+        "site": "https://example.com/new",
+        "chains": [
+          "zeko:testnet"
+        ],
+        "methods": {
+          "contents": [
+            {
+              "key": "a",
+              "value": {
+                "docker_image": "docker.io/example/prover:1",
+                "docker_sha256": "abababababababababababababababababababababababababababababababab",
+                "min_memory_gb": 300,
+                "min_cpu_cores": 17,
+                "requires_tee": true
+              }
+            },
+            {
+              "key": "b",
+              "value": {
+                "docker_image": "docker.io/example/prover:1",
+                "docker_sha256": "abababababababababababababababababababababababababababababababab",
+                "min_memory_gb": 300,
+                "min_cpu_cores": 17,
+                "requires_tee": true
+              }
+            }
+          ]
+        },
+        "default_method": {
+          "docker_image": "docker.io/example/prover:1",
+          "docker_sha256": "abababababababababababababababababababababababababababababababab",
+          "min_memory_gb": 300,
+          "min_cpu_cores": 17,
+          "requires_tee": true
+        },
+        "created_at": "1798134579858",
+        "updated_at": "1798134584677",
+        "version": "5"
+      }
+    },
+    {
+      "objectId": "0xeeea205d56bcb7e23841dcd6798575231372cc4a149108a016b0ceb7cdb4f2f2",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::developer::Developer",
+      "version": "1140671390",
+      "content": "7uogXVa8t+I4QdzWeYV1IxNyzEoUkQigFrDOt8208vIDYm9iDWJvYi1vbi1naXRodWIBG2h0dHBzOi8vZXhhbXBsZS5jb20vbmV3LnBuZwEHQ2hhbmdlZAEXaHR0cHM6Ly9leGFtcGxlLmNvbS9uZXdnmLS+cRYYdbEWHooJ/8mfLkWNbYtdvVhHAkOQsG1WiwEAAAAAAAAA1hGGUS87Kk9fotmLyrj2pzo4BrHtlhFjf2lEx7TgeeeSQiypogEAAGVVLKmiAQAAAgAAAAAAAAA=",
+      "json": {
+        "id": "0xeeea205d56bcb7e23841dcd6798575231372cc4a149108a016b0ceb7cdb4f2f2",
+        "name": "bob",
+        "github": "bob-on-github",
+        "image": "https://example.com/new.png",
+        "description": "Changed",
+        "site": "https://example.com/new",
+        "agents": {
+          "id": "0x6798b4be71161875b1161e8a09ffc99f2e458d6d8b5dbd5847024390b06d568b",
+          "size": "1"
+        },
+        "owner": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "created_at": "1798134579858",
+        "updated_at": "1798134584677",
+        "version": "2"
+      }
+    },
+    {
+      "objectId": "0x39d75d7d3928810985ad7bbc10956387159cc838eef85113905982e6e1db865b",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::agent::Agent",
+      "version": "1140671454",
+      "content": "OdddfTkogQmFrXu8EJVjhxWcyDju+FETkFmC5uHbhlsGd29ya2VyAAAAAAEBYRpkb2NrZXIuaW8vZXhhbXBsZS9wcm92ZXI6MgABAAIAAACSQiypogEAADpmLKmiAQAACQAAAAAAAAA=",
+      "json": {
+        "id": "0x39d75d7d3928810985ad7bbc10956387159cc838eef85113905982e6e1db865b",
+        "name": "worker",
+        "image": null,
+        "description": null,
+        "site": null,
+        "chains": [],
+        "methods": {
+          "contents": [
+            {
+              "key": "a",
+              "value": {
+                "docker_image": "docker.io/example/prover:2",
+                "docker_sha256": null,
+                "min_memory_gb": 1,
+                "min_cpu_cores": 2,
+                "requires_tee": false
+              }
+            }
+          ]
+        },
+        "default_method": null,
+        "created_at": "1798134579858",
+        "updated_at": "1798134588986",
+        "version": "9"
+      }
+    },
+    {
+      "objectId": "0xeeea205d56bcb7e23841dcd6798575231372cc4a149108a016b0ceb7cdb4f2f2",
+      "type": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::developer::Developer",
+      "version": "1140671454",
+      "content": "7uogXVa8t+I4QdzWeYV1IxNyzEoUkQigFrDOt8208vIDYm9iAAAAAGeYtL5xFhh1sRYeign/yZ8uRY1ti129WEcCQ5CwbVaLAQAAAAAAAADWEYZRLzsqT1+i2YvKuPanOjgGse2WEWN/aUTHtOB555JCLKmiAQAAOmYsqaIBAAADAAAAAAAAAA==",
+      "json": {
+        "id": "0xeeea205d56bcb7e23841dcd6798575231372cc4a149108a016b0ceb7cdb4f2f2",
+        "name": "bob",
+        "github": "",
+        "image": null,
+        "description": null,
+        "site": null,
+        "agents": {
+          "id": "0x6798b4be71161875b1161e8a09ffc99f2e458d6d8b5dbd5847024390b06d568b",
+          "size": "1"
+        },
+        "owner": "0xd61186512f3b2a4f5fa2d98bcab8f6a73a3806b1ed9611637f6944c7b4e079e7",
+        "created_at": "1798134579858",
+        "updated_at": "1798134588986",
+        "version": "3"
+      }
+    }
+  ],
+  "dynamicFields": {
+    "0x9829e9e2e95888fa727e3a2f1dcaa6b5ca1bc3e4b5cb2bbe3404a4260faafecb": [
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x0050671e7fd9d2f6ad220f4d08422b6414fc85a63695b7cb07adefc6216f591d",
+        "childId": "0x1e8f7fa23f5754f425646504d1fb985ddfdbf93ee68b6fc8a228924f7b405db5",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<0x0000000000000000000000000000000000000000000000000000000000000001::string::String>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000001::string::String",
+          "bcs": "BWFsaWNl"
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::developer::Developer"
+      }
+    ],
+    "0x735474e17d2fa12d48e55c7829356bd59aaebad695f7918a269a0fdf6f2be2e1": [
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x2d5562111d79a0344a8e09664583d1d03ae611c7c718c426dd6bd5672b006657",
+        "childId": "0x57706ba89eec36049252664ebc73781b0856c4074710b5cb2a9a432627611aa7",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<address>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "address",
+          "bcs": "1hGGUS87Kk9fotmLyrj2pzo4BrHtlhFjf2lEx7Tgeec="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::developer::DeveloperNames"
+      }
+    ],
+    "0x28a36f20ac3ddf284dd82f53ba744931f761a41fe558968795645c2472ff8bc9": [
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x349a08677ac03613a4e6ecbc75e33ff3b1a975345680a685a0fdb21a71f95bcc",
+        "childId": "0xbe8e53f3780161168c462d81ff53732e2ff65d6c376855bf34c940e633322197",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<0x0000000000000000000000000000000000000000000000000000000000000001::string::String>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000001::string::String",
+          "bcs": "CnBhcmFsbGVsIDI="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x4c0dbf7e993bf459b403d79f23de2f4bc95c82c483e5be29bfac284165d8762c",
+        "childId": "0x10e51901fc5441121566958158f0dd004f3260453d53c77913aa3ca1925c3e2d",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<0x0000000000000000000000000000000000000000000000000000000000000001::string::String>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000001::string::String",
+          "bcs": "CHRlc3RfYXBw"
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0xb0b1a8181ce91e3263d93de9e1a05974317ad4ec2f2b307e8868fd2942cdf3c5",
+        "childId": "0x2f7324ba7b2d99ce20e7229f1f0abadcae0fe21090b996726686f4e4ff773994",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<0x0000000000000000000000000000000000000000000000000000000000000001::string::String>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000001::string::String",
+          "bcs": "CnBhcmFsbGVsIDE="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0xc02e392bfd474fdfc2d536c4a72e0e9a3aaf85051523b44aecf7077a1bc48064",
+        "childId": "0xc4bbe399cc110f869321b777318d409378094126a1af49d39fb511e7fc74882d",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<0x0000000000000000000000000000000000000000000000000000000000000001::string::String>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000001::string::String",
+          "bcs": "CnBhcmFsbGVsIDM="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::silvana_app::SilvanaApp"
+      }
+    ],
+    "0x66089eb57b33f04c6913978cf297ff035bef38f952d89d251d10ff9db106ea0f": [
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x4810d6cce13e5a7b1a45bede782360c3035c1bcb4575b9ed10e58063d8c78198",
+        "childId": "0xe55db69b568997d1fa168541061acf3c4015bb2d3c5accb13e34f4314f8d836b",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<0x0000000000000000000000000000000000000000000000000000000000000001::string::String>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "0x0000000000000000000000000000000000000000000000000000000000000001::string::String",
+          "bcs": "BnByb3Zlcg=="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::agent::Agent"
+      }
+    ],
+    "0x6bb471fa2345cf8a301b0321322e2e42be3a043bd956768f46dc942abf7285e9": [],
+    "0x09a79f3b55c02b5f6a852b3a6cf47e33acdf40eb53cd0b65c0c56d38042559a5": [],
+    "0x6278cd7f4caead9816dad4cec55af29f73d515210aa60d3a383355b0880e1abb": [
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x126974244692e77d4c320896ed66d071e32c621c0b9a5b5eb44ee688d8698607",
+        "childId": "0x06c92a6416a22429971346c55530009a3bf167d18673e437c92d47d5bed8a1b2",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u64>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u64",
+          "bcs": "BAAAAAAAAAA="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::jobs::Job"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x9c61126e1362037db7a4b934ec205f4188f3d5bef0d1138577493a0fdd0a824e",
+        "childId": "0xef84942237f9aa7979d7809b40d5824eb7fd2cb65ca796fad1e79aa0b7482410",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u64>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u64",
+          "bcs": "AwAAAAAAAAA="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::jobs::Job"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0xd35b47d595003b1650dbfce29048c8ba261abbf4dd62b83b44e5950141f8aeeb",
+        "childId": "0xbbc82d63c604f624324b074786b517d3632883dfab42258724ca9efa9ca618ca",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u64>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u64",
+          "bcs": "AQAAAAAAAAA="
+        },
+        "valueType": "0x6bae7fdb076da8fb64bc6c43244dbd6fe65db9500fed935b8305c27d2225c4f0::jobs::Job"
+      }
+    ],
+    "0xe8fa312543f0bd31a9bdc9002e2030c501bfce1c0c9e462bc59ea7783c214cdc": [
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x0847e49f1761b416fdfe176a74d238608606d7670188d1a4205fc1a751ef821c",
+        "childId": "0xe05c8e225efe597d3b55b003c9ccb042bfae1cd541635b45c3c6264e8386481b",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "AgAAAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x4eb5dbe9b054c2379dfa83662d98d48feb0b72c8a0bc33c9bb8034a5aa685f10",
+        "childId": "0xfcdc45c083288d0182bbac74be733e4a72d381431b2874129c42b06a98305e6e",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "AQAAAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x54583eda05c3b50fc0b7de59ef0798be5b06b851988986c50f6f4597f6af7dad",
+        "childId": "0xde8338b5b13200a45e3557eb25a2c8bd92dc188858228fe4b97d622eac8637d5",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "AAEAAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x7358ec2dee3551f84abd96969e890b551c6375c7bbd5af662e5e482869df2445",
+        "childId": "0xfe83e5ab1fc45e322a13935037323febe39d7e67aa980fbce110d5dbe4a06cfb",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "LAEAAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x73cec2593a097d3f734b45fd88add6cf5e4e2f2677890781ab531b10fc0648c5",
+        "childId": "0x0a07682e2a6ab5f618471ed27b525a5ac4f4bb0679d8c689cc6ea6b5c62b1542",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "BwAAAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x8f38d7e92d2e0ceea22a7dbd623dbcbd6da9d18fd6831be18b556815ef2a2a2c",
+        "childId": "0x58e01940fc06ec84ee8eb627710034c0558f5211277731fa035a7a7bbfc335d3",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "AAABAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0x95c218de42100a6fa06da495d4288d3576dd11478c83326d1941ceeeb5684275",
+        "childId": "0xa2fb555ae7a765df34333c4edc0ef9cad2e48d86bc93034e1d45ba68523a7d5e",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "CgAAAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      },
+      {
+        "$kind": "DynamicObject",
+        "fieldId": "0xbbf10853b6d8e5b1c50a782bc5c57087e73e9f8d5fdf798c5393bc8e91eed163",
+        "childId": "0x0c980717437db4c1b989eef2289a30901d98492ff0a9e00cb2d47abd27c385ec",
+        "type": "0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_field::Field<0x0000000000000000000000000000000000000000000000000000000000000002::dynamic_object_field::Wrapper<u32>,0x0000000000000000000000000000000000000000000000000000000000000002::object::ID>",
+        "name": {
+          "type": "u32",
+          "bcs": "AAAAAA=="
+        },
+        "valueType": "0x5828ba1502c195c9159be67cdfce575cda7662baa624e6aa32adea607e3c7c70::state::StateElement"
+      }
+    ]
+  }
+}
