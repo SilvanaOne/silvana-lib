@@ -55,9 +55,11 @@
   "scripts": {
     "build": "rm -rf dist && tsc && tsc --build tsconfig.web.json && node build-cjs.js && node ../../scripts/portable-types.mjs",
     "prepack": "node ../../scripts/portable-types.mjs",
+    "local": "npm run test test/*.test.ts",
     "release": "npm publish --access public",
     "test": "NODE_NO_WARNINGS=1 node --loader=ts-node/esm --enable-source-maps --test",
-    "test:indexed-map": "npm run test test/indexed-map.test.ts"
+    "test:indexed-map": "npm run test test/indexed-map.test.ts",
+    "typecheck": "tsc -p tsconfig.test.json"
   },
   "type": "module",
   "types": "./dist/node/index.d.ts"

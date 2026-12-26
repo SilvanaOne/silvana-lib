@@ -45,9 +45,9 @@ export async function loadIndexedMerkleMap(params: {
   const json = await response.json();
   const serializedIndexedMap = (json as unknown as IndexedMapSerializedJson)[
     name
-  ].map;
+  ]?.map;
   if (!serializedIndexedMap)
-    throw new Error("wrong IndexedMerkleMap json format");
+    throw new Error(`The file has no IndexedMerkleMap with the name "${name}"`);
   const map = deserializeIndexedMerkleMapInternal({
     serializedIndexedMap,
     type,

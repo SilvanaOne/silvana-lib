@@ -19,12 +19,29 @@ const SUITES = {
   metadata: [],
   mint: [],
   contract: ["ADVANCED", "APPROVE_TRANSFER"],
-  auction: ["ADVANCED", "WITHDRAW", "APPROVE_TRANSFER", "SHARES"],
+  auction: ["ADVANCED", "WITHDRAW", "APPROVE_TRANSFER"],
   zkprogram: ["READ_ONLY"],
   bb: [],
+  "nft-account": [],
+  "nft-bid": [],
+  "advanced-admin": [],
+  "auction-refunds": [],
+  "auction-settlement": [],
+  "other-contracts": [],
+  "other-methods": [],
 };
 /** These suites do not use a blockchain. */
 const OFFLINE = ["pack", "div", "metadata"];
+/** These suites start their own local chain. They try attacks and are not meant for a real network. */
+const LOCAL = [
+  "nft-account",
+  "nft-bid",
+  "advanced-admin",
+  "auction-refunds",
+  "auction-settlement",
+  "other-contracts",
+  "other-methods",
+];
 
 function stop(message) {
   console.error(message);
@@ -86,6 +103,10 @@ let runs = (name === "all" ? Object.keys(SUITES) : [name]).flatMap(
 );
 if (name === "all" && process.env.RERUN !== undefined)
   stop("RERUN is the number of a combination of one suite");
+if (chain !== "mina:local") {
+  runs = runs.filter(({ suite }) => !LOCAL.includes(suite));
+  if (runs.length === 0) stop(`${name} runs only on mina:local`);
+}
 const rerun = readNumber("RERUN", runs.length);
 if (rerun) runs = [runs[rerun - 1]];
 

@@ -9,6 +9,7 @@ import {
 } from "@silvana-one/api";
 import { CanonicalBlockchain } from "@silvana-one/api";
 import { fetchMinaAccount } from "../fetch.js";
+import { assertContractState } from "../state.js";
 import {
   Collection,
   Admin,
@@ -164,8 +165,12 @@ export async function buildNftCollectionLaunchTransaction(params: {
     "whitelist" in args && args.whitelist
       ? typeof args.whitelist === "string"
         ? Whitelist.fromString(args.whitelist)
-        : (await Whitelist.create({ list: args.whitelist, name: symbol }))
-            .whitelist
+        : (
+            await Whitelist.create({
+              list: args.whitelist,
+              filename: `${symbol}-whitelist.json`,
+            })
+          ).whitelist
       : Whitelist.empty();
 
   const collectionAddress = PublicKey.fromBase58(args.collectionAddress);
@@ -1154,6 +1159,7 @@ export async function getNftSymbolAndAdmin(params: {
     if (nftAccount.zkapp?.appState === undefined) {
       throw new Error("NFT contract state not found");
     }
+    assertContractState("NFT", nftAccount.zkapp.appState);
     const nft = new NFT(nftAddress, tokenId);
     nftName = fieldToString(nft.name.get());
     storage = nft.storage.get().toString();
@@ -1173,6 +1179,7 @@ export async function getNftSymbolAndAdmin(params: {
   if (account.zkapp?.appState === undefined) {
     throw new Error("Collection contract state not found");
   }
+  assertContractState("Collection", account.zkapp.appState);
 
   const collection = new Collection(collectionAddress);
   const symbol = account.tokenSymbol;
@@ -1201,11 +1208,13 @@ export async function getNftSymbolAndAdmin(params: {
     vk.NFTAdvancedAdmin.data === adminVerificationKey.data
   ) {
     adminType = "advanced";
+    assertContractState("NFTAdvancedAdmin", adminContract.zkapp?.appState);
   } else if (
     vk.NFTAdmin.hash === adminVerificationKey.hash.toJSON() &&
     vk.NFTAdmin.data === adminVerificationKey.data
   ) {
     adminType = "standard";
+    assertContractState("NFTAdmin", adminContract.zkapp?.appState);
   } else {
     console.error("Unknown admin verification key", {
       hash: adminVerificationKey.hash.toJSON(),

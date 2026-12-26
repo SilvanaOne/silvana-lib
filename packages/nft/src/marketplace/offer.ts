@@ -68,6 +68,7 @@ export function OfferFactory(params: {
       this.insideBuy.set(Bool(false));
       this.account.permissions.set({
         ...Permissions.default(),
+        access: Permissions.proof(),
         send: Permissions.proof(),
         setVerificationKey:
           Permissions.VerificationKey.impossibleDuringCurrentVersion(),

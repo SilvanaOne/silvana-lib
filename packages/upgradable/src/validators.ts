@@ -82,11 +82,15 @@ class ValidatorsState extends Struct({
    * Asserts that two `ValidatorsState` instances are equal.
    * @param a First `ValidatorsState` instance.
    * @param b Second `ValidatorsState` instance.
+   * @param message Error message.
    */
-  static assertEquals(a: ValidatorsState, b: ValidatorsState) {
-    a.chainId.assertEquals(b.chainId);
-    a.root.assertEquals(b.root);
-    a.count.assertEquals(b.count);
+  static assertEquals(
+    a: ValidatorsState,
+    b: ValidatorsState,
+    message = "The validators states are different"
+  ) {
+    // Compares the whole struct, so that a new field cannot be forgotten
+    Provable.equal(ValidatorsState, a, b).assertTrue(message);
   }
 
   /**
@@ -143,13 +147,14 @@ class UpgradeDatabaseState extends Struct({
    * Asserts that two `UpgradeDatabaseState` instances are equal.
    * @param a First `UpgradeDatabaseState` instance.
    * @param b Second `UpgradeDatabaseState` instance.
+   * @param message Error message.
    */
-  static assertEquals(a: UpgradeDatabaseState, b: UpgradeDatabaseState) {
-    a.root.assertEquals(b.root);
-    Storage.assertEquals(a.storage, b.storage);
-    a.nextUpgradeAuthority.value.assertEquals(b.nextUpgradeAuthority.value);
-    a.nextUpgradeAuthority.isSome.assertEquals(b.nextUpgradeAuthority.isSome);
-    a.version.assertEquals(b.version);
+  static assertEquals(
+    a: UpgradeDatabaseState,
+    b: UpgradeDatabaseState,
+    message = "The upgrade database states are different"
+  ) {
+    Provable.equal(UpgradeDatabaseState, a, b).assertTrue(message);
   }
 
   /**
@@ -238,15 +243,28 @@ class ValidatorsDecision extends Struct({
    * Asserts that two `ValidatorsDecision` instances are equal.
    * @param a First `ValidatorsDecision` instance.
    * @param b Second `ValidatorsDecision` instance.
+   * @param message Error message.
    */
-  static assertEquals(a: ValidatorsDecision, b: ValidatorsDecision) {
-    a.message.assertEquals(b.message);
-    a.decisionType.assertEquals(b.decisionType);
-    a.contractAddress.assertEquals(b.contractAddress);
-    a.chainId.assertEquals(b.chainId);
-    ValidatorsState.assertEquals(a.validators, b.validators);
-    UpgradeDatabaseState.assertEquals(a.upgradeDatabase, b.upgradeDatabase);
-    a.expiry.assertEquals(b.expiry);
+  static assertEquals(
+    a: ValidatorsDecision,
+    b: ValidatorsDecision,
+    message = "The decisions are different"
+  ) {
+    Provable.equal(ValidatorsDecision, a, b).assertTrue(message);
+  }
+
+  /**
+   * Returns the message that a validator signs to vote.
+   * It includes the vote, so that nobody else can change it.
+   * @param vote The vote, exactly one of the flags should be true.
+   */
+  createVoteMessage(vote: { yes: Bool; no: Bool; abstain: Bool }): Field[] {
+    return [
+      ...ValidatorsDecision.toFields(this),
+      vote.yes.toField(),
+      vote.no.toField(),
+      vote.abstain.toField(),
+    ];
   }
 
   createNullifierMessage(): Field[] {
@@ -301,7 +319,7 @@ class ValidatorsDecisionState extends Struct({
    * @param yes Whether this is a "yes" vote.
    * @param no Whether this is a "no" vote.
    * @param abstain Whether this is an "abstain" vote.
-   * @param signature The signature of the validator.
+   * @param signature The signature of the validator for the message from `createVoteMessage()`.
    * @returns A new `ValidatorsDecisionState` reflecting the vote.
    */
   vote(
@@ -341,7 +359,7 @@ class ValidatorsDecisionState extends Struct({
       .assertBool("Wrong ValidatorsList format")
       .assertTrue("Validator doesn't have authority to sign");
     signature
-      .verify(publicKey, ValidatorsDecision.toFields(this.decision))
+      .verify(publicKey, this.decision.createVoteMessage({ yes, no, abstain }))
       .assertTrue("Wrong validator signature");
     this.decision.validators.root.assertEquals(validatorsList.root);
     votedList.root.assertEquals(this.alreadyVoted);
@@ -359,13 +377,14 @@ class ValidatorsDecisionState extends Struct({
    * Asserts that two `ValidatorsDecisionState` instances are equal.
    * @param a First `ValidatorsDecisionState` instance.
    * @param b Second `ValidatorsDecisionState` instance.
+   * @param message Error message.
    */
-  static assertEquals(a: ValidatorsDecisionState, b: ValidatorsDecisionState) {
-    ValidatorsDecision.assertEquals(a.decision, b.decision);
-    a.alreadyVoted.assertEquals(b.alreadyVoted);
-    a.yesVotes.assertEquals(b.yesVotes);
-    a.noVotes.assertEquals(b.noVotes);
-    a.abstainVotes.assertEquals(b.abstainVotes);
+  static assertEquals(
+    a: ValidatorsDecisionState,
+    b: ValidatorsDecisionState,
+    message = "The states of the vote are different"
+  ) {
+    Provable.equal(ValidatorsDecisionState, a, b).assertTrue(message);
   }
 }
 

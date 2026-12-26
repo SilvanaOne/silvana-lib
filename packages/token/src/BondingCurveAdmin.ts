@@ -19,6 +19,7 @@ import {
   fetchAccount,
   Mina,
 } from "o1js";
+import { setRemainingStateToZero } from "@silvana-one/storage";
 import {
   FungibleTokenAdminBase,
   FungibleTokenContract,
@@ -124,18 +125,16 @@ export class FungibleTokenBondingCurveAdmin
     redeem: BondingRedeemEvent,
   };
 
+  /**
+   * Deploys the contract.
+   * It does not set the state: `initialize()` sets all of it and must be called in the same transaction.
+   */
   async deploy(props: DeployArgs) {
     await super.deploy(props);
-    this.curve.set(
-      new BondingCurveParams({
-        startPrice: UInt64.from(10_000),
-        curveK: UInt64.from(10_000),
-        fee: UInt32.from(1000),
-        mintingIsAllowed: Bool(false),
-      }).pack()
-    );
     this.account.permissions.set({
       ...Permissions.default(),
+      // Without it, anyone could change the tracked supply, which sets the price in redeem()
+      access: Permissions.proof(),
       setVerificationKey:
         Permissions.VerificationKey.impossibleDuringCurrentVersion(),
       setPermissions: Permissions.impossible(),
@@ -147,6 +146,10 @@ export class FungibleTokenBondingCurveAdmin
     throw Error("Transfer not allowed");
   }
 
+  /**
+   * Sets the state and creates the account that tracks the supply. The sender becomes the owner.
+   * Can be called only once, in the same transaction as `deploy()`.
+   */
   @method
   async initialize(props: BondingCurveAdminInitializeProps) {
     const {
@@ -158,6 +161,7 @@ export class FungibleTokenBondingCurveAdmin
       launchFee,
       numberOfNewAccounts,
     } = props;
+    // This method sets all the state fields, which makes provedState true
     this.account.provedState.requireEquals(Bool(false));
     this.token.set(tokenAddress);
     this.feeMaster.set(feeMaster);
@@ -193,6 +197,8 @@ export class FungibleTokenBondingCurveAdmin
     const ownerUpdate = AccountUpdate.create(owner);
     ownerUpdate.requireSignature();
     this.owner.set(owner);
+    this.insideMint.set(Bool(false));
+    setRemainingStateToZero(this.self);
     ownerUpdate.body.useFullCommitment = Bool(true);
     ownerUpdate.account.balance.requireBetween(payment, UInt64.MAXINT());
     ownerUpdate.balance.subInPlace(payment);
@@ -393,6 +399,8 @@ export class FungibleTokenBondingCurveAdmin
       );
     maxSupplyField.assertLessThan(UInt64.MAXINT().value);
     const maxSupply = UInt64.Unsafe.fromField(maxSupplyField);
+    // The witness must not be zero, otherwise it would not limit the payment
+    maxSupply.assertGreaterThanOrEqual(supply);
     const supplyUpdate = AccountUpdate.create(
       this.address,
       this.deriveTokenId()
@@ -431,6 +439,9 @@ export class FungibleTokenBondingCurveAdmin
       }
       return UInt64.from(feePayment);
     });
+    feePayment.value
+      .mul(Field.from(100_000))
+      .assertGreaterThanOrEqual(payment.value.mul(fee.value));
     feePayment = Provable.if(
       feePayment.lessThan(UInt64.from(100_000_000)),
       UInt64.from(100_000_000),
@@ -439,10 +450,11 @@ export class FungibleTokenBondingCurveAdmin
     const seller = this.sender.getUnconstrained();
     const sellerUpdate = AccountUpdate.create(seller);
     const isNew = await Provable.witnessAsync(Bool, async () => {
-      const sellerAccount = await fetchAccount({
+      const { account } = await fetchAccount({
         publicKey: seller,
       });
-      return Bool(sellerAccount.account === undefined);
+      // without a Mina endpoint, on a local chain, only the ledger knows the account
+      return Bool(account === undefined && !Mina.hasAccount(seller));
     });
 
     sellerUpdate.account.isNew.requireEquals(isNew);

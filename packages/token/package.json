@@ -13,6 +13,7 @@
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "o1js": "3.1.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   },
   "engines": {
@@ -57,8 +58,12 @@
   "repository": "SilvanaOne/silvana-lib.git",
   "scripts": {
     "build": "rm -rf dist && tsc && tsc --build tsconfig.web.json && node build-cjs.js && node ../../scripts/portable-types.mjs",
+    "local": "npm run test test/*.test.ts",
+    "local:fast": "PROOFS=false npm run test test/*.test.ts",
     "prepack": "node ../../scripts/portable-types.mjs",
-    "release": "npm publish --access public"
+    "release": "npm publish --access public",
+    "test": "NODE_NO_WARNINGS=1 node --loader=ts-node/esm --enable-source-maps --test",
+    "typecheck": "tsc -p tsconfig.test.json"
   },
   "type": "module",
   "types": "./dist/node/index.d.ts"

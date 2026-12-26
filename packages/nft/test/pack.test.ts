@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert";
 import { UInt32, Bool, UInt64, PrivateKey, PublicKey, Field } from "o1js";
 import {
+  Auction,
   NFTData,
   CollectionData,
   AdminData,
@@ -14,6 +15,34 @@ const NUMBER_OF_ITERATIONS = 1000;
 const randomBool = () => Math.random() < 0.5;
 
 describe("Test packing and unpacking", async () => {
+  it("should pack and unpack Auction", async () => {
+    const randomUInt = (max: number) => Math.floor(Math.random() * max);
+    const randomAddress = () => PrivateKey.random().toPublicKey();
+    for (let i = 0; i < 100; i++) {
+      const original = new Auction({
+        owner: randomAddress(),
+        collection: randomAddress(),
+        nft: randomAddress(),
+        auctioneer: randomAddress(),
+        bidder: randomAddress(),
+        minimumPrice: UInt64.from(randomUInt(2 ** 53)),
+        transferFee: UInt64.from(randomUInt(2 ** 53)),
+        saleFee: UInt32.from(randomUInt(2 ** 32)),
+        auctionEndTime: UInt32.from(randomUInt(2 ** 32)),
+        withdrawPeriod: UInt32.from(randomUInt(2 ** 32)),
+        isOwnerPaid: Bool(randomBool()),
+        isNFTtransferred: Bool(randomBool()),
+        isNFTwithdrawn: Bool(randomBool()),
+        isAuctioneerPaid: Bool(randomBool()),
+        isBidWithdrawn: Bool(randomBool()),
+      });
+      assert.deepStrictEqual(
+        Auction.toJSON(Auction.unpack(original.pack())),
+        Auction.toJSON(original)
+      );
+    }
+  });
+
   it("should pack and unpack NFTData", async () => {
     for (let i = 0; i < NUMBER_OF_ITERATIONS; i++) {
       const randomUInt64 = UInt64.from(Math.floor(Math.random() * 2 ** 64));

@@ -5,7 +5,6 @@ import {
   FungibleTokenAdvancedAdmin,
   FungibleTokenBidContract,
   FungibleTokenOfferContract,
-  FungibleTokenClaimContract,
   FungibleTokenBondingCurveAdmin,
   BondingCurveFungibleToken,
 } from "@silvana-one/token";
@@ -28,7 +27,6 @@ export const contractList: Record<string, Compilable> = {
   FungibleTokenAdvancedAdmin: FungibleTokenAdvancedAdmin,
   FungibleTokenBidContract: FungibleTokenBidContract,
   FungibleTokenOfferContract: FungibleTokenOfferContract,
-  FungibleTokenClaimContract: FungibleTokenClaimContract,
   FungibleTokenBondingCurveAdmin: FungibleTokenBondingCurveAdmin,
   BondingCurveFungibleToken: BondingCurveFungibleToken,
   NFT: NFT,

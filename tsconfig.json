@@ -12,7 +12,7 @@
     "module": "NodeNext", // allow top-level await
     "moduleResolution": "NodeNext", // comply with node + "type": "module"
 
-    "types": ["node"], // TypeScript 6 no longer includes all @types packages by itself
+    "types": ["node"], // the only global types that the packages use
 
     "experimentalDecorators": true, // needed for decorators
     "emitDecoratorMetadata": true, // needed for decorators

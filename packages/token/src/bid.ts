@@ -12,15 +12,9 @@ import {
   Field,
   Struct,
 } from "o1js";
-import { Whitelist } from "@silvana-one/storage";
+import { setRemainingStateToZero, Whitelist } from "@silvana-one/storage";
 import { FungibleToken } from "./FungibleToken.js";
 import { mulDiv } from "./div.js";
-
-export interface FungibleTokenBidContractDeployProps
-  extends Exclude<DeployArgs, undefined> {
-  /** The whitelist. */
-  whitelist: Whitelist;
-}
 
 export class BidEvent extends Struct({
   amount: UInt64,
@@ -33,11 +27,15 @@ export class FungibleTokenBidContract extends SmartContract {
   @state(PublicKey) token = State<PublicKey>();
   @state(Whitelist) whitelist = State<Whitelist>();
 
-  async deploy(args: FungibleTokenBidContractDeployProps) {
+  /**
+   * Deploys the contract.
+   * It does not set the state: `initialize()` sets all of it and must be called in the same transaction.
+   */
+  async deploy(args?: DeployArgs) {
     await super.deploy(args);
-    this.whitelist.set(args.whitelist);
     this.account.permissions.set({
       ...Permissions.default(),
+      access: Permissions.proof(),
       send: Permissions.proof(),
       setVerificationKey:
         Permissions.VerificationKey.impossibleDuringCurrentVersion(),
@@ -52,7 +50,17 @@ export class FungibleTokenBidContract extends SmartContract {
     updateWhitelist: Whitelist,
   };
 
-  @method async initialize(token: PublicKey, amount: UInt64, price: UInt64) {
+  /**
+   * Sets the state and deposits the price of the tokens. The sender becomes the buyer.
+   * Can be called only once, in the same transaction as `deploy()`.
+   */
+  @method async initialize(
+    token: PublicKey,
+    amount: UInt64,
+    price: UInt64,
+    whitelist: Whitelist
+  ) {
+    // This method sets all the state fields, which makes provedState true
     this.account.provedState.requireEquals(Bool(false));
     amount.equals(UInt64.from(0)).assertFalse();
 
@@ -64,12 +72,14 @@ export class FungibleTokenBidContract extends SmartContract {
 
     const buyer = this.sender.getUnconstrained();
     const buyerUpdate = AccountUpdate.createSigned(buyer);
-    buyerUpdate.send({ to: this.address, amount: totalPrice });
+    buyerUpdate.send({ to: this, amount: totalPrice });
     buyerUpdate.body.useFullCommitment = Bool(true);
 
     this.buyer.set(buyer);
     this.price.set(price);
     this.token.set(token);
+    this.whitelist.set(whitelist);
+    setRemainingStateToZero(this.self);
     this.emitEvent("bid", { amount, address: buyer } as BidEvent);
   }
 
@@ -95,7 +105,7 @@ export class FungibleTokenBidContract extends SmartContract {
     const buyer = this.buyer.getAndRequireEquals();
     sender.assertEquals(buyer);
     const buyerUpdate = AccountUpdate.createSigned(buyer);
-    buyerUpdate.send({ to: this.address, amount: totalPrice });
+    buyerUpdate.send({ to: this, amount: totalPrice });
     buyerUpdate.body.useFullCommitment = Bool(true);
 
     this.price.set(price);

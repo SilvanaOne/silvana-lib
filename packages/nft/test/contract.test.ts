@@ -13,7 +13,6 @@ import {
   Signature,
   Poseidon,
   verify,
-  Nullifier,
 } from "o1js";
 import {
   fetchMinaAccount,
@@ -64,12 +63,12 @@ import {
   UpgradeAuthorityDatabase,
   ValidatorsDecision,
   ValidatorDecisionType,
-  ValidatorsDecisionState,
   ValidatorsVotingProof,
   VerificationKeyUpgradeData,
   PublicKeyOption,
 } from "@silvana-one/upgradable";
 import { processArguments } from "./helpers/utils.js";
+import { runVoting, signVote } from "../../upgradable/test/voting.js";
 import { compile } from "./helpers/compile.js";
 import { checkValidatorsList } from "./helpers/validators.js";
 import { randomMetadata } from "./helpers/metadata.js";
@@ -899,14 +898,13 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
       },
       async () => {
         //AccountUpdate.fundNewAccount(buyer, 1);
-        await bidContract.deploy({
-          bids: bids.list.root,
-          whitelist: whitelist.whitelist.list.root,
-          storage,
-        });
+        await bidContract.deploy();
         await bidContract.initialize(
           UInt64.from(5_000_000_000),
-          UInt64.from(1000)
+          UInt64.from(1000),
+          whitelist.whitelist.list.root,
+          bids.list.root,
+          storage
         );
       }
     );
@@ -1594,78 +1592,20 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
         updateValidatorsList: ValidatorsState.empty(),
         expiry: UInt32.MAXINT(),
       });
-      let state = ValidatorsDecisionState.startVoting(decision);
-      const proofs = [];
-
       console.log("voting...");
       console.time("voted");
-      const voted = new ValidatorsList();
-      const startProof = await ValidatorsVoting.startVoting(state, decision);
-      proofs.push(startProof.proof);
-      for (let i = 0; i < validators.length; i++) {
-        const signature = Signature.create(
-          validators[i].key,
-          ValidatorsDecision.toFields(decision)
-        );
-        const nullifier = Nullifier.fromJSON(
-          decision.createJsonNullifier({
-            network: "testnet",
-            privateKey: validators[i].key,
-          })
-        );
-
-        //  state = ValidatorsDecisionState.vote(
-        //   state,
-        //   decision,
-        //   validators[i],
-        //   map.clone(),
-        //   signature
-        // );
-        /*
-        state: ValidatorsDecisionState,
-        decision: ValidatorsDecision,
-        nullifier: Nullifier,
-        validatorsList: ValidatorsList,
-        votedList: ValidatorsList,
-        yes: Bool,
-        no: Bool,
-        abstain: Bool,
-        signature: Signature
-      */
-        const step = await ValidatorsVoting.vote(
-          state,
-          decision,
-          nullifier,
-          map.clone(),
-          voted.clone(),
-          Bool(true),
-          Bool(false),
-          Bool(false),
-          signature
-        );
-        voted.insert(nullifier.key(), Field(1));
-        state = step.proof.publicOutput;
-        proofs.push(step.proof);
-      }
-      let proof = proofs[0];
+      const proof = await runVoting({
+        decision,
+        list: map,
+        votes: validators.map((validator) =>
+          signVote(decision, validator, "yes")
+        ),
+        program: ValidatorsVoting,
+      });
+      const ok = !proofsEnabled || (await verify(proof, validatorsVotingVk));
+      if (!ok) throw new Error("The proof of the voting is not valid");
       console.timeEnd("voted");
-      console.log("merging vote proofs...");
-      console.time("merged vote proofs");
-      for (let i = 1; i < proofs.length; i++) {
-        const mergedProof = await ValidatorsVoting.merge(
-          proofs[i - 1].publicInput,
-          proofs[i - 1],
-          proofs[i]
-        );
-        proof = mergedProof.proof;
-        const ok =
-          !proofsEnabled || (await verify(mergedProof.proof, validatorsVotingVk));
-        if (!ok) {
-          throw new Error("calculateValidatorsProof: Proof is not valid");
-        }
-      }
       const dynamicProof = ValidatorsVotingProof.fromProof(proof);
-      console.timeEnd("merged vote proofs");
 
       await fetchMinaAccount({ publicKey: admin, force: true });
       await fetchMinaAccount({ publicKey: upgradeAuthority, force: true });
@@ -1679,8 +1619,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
         async () => {
           await upgradeAuthorityContract.updateDatabase(
             dynamicProof,
-            validatorsVotingVk,
-            validatorState
+            validatorsVotingVk
           );
         }
       );

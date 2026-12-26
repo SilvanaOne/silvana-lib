@@ -1,5 +1,5 @@
 import { CanonicalBlockchain } from "@silvana-one/api";
-import { useLocalIpfs } from "./ipfs.js";
+import { useLocalIpfs } from "../../../../test/local-ipfs.js";
 
 const CHAINS = ["mina:local", "mina:lightnet", "mina:devnet"];
 
@@ -12,7 +12,6 @@ export function processArguments(): {
   withdraw: boolean;
   noLog: boolean;
   approveTransfer: boolean;
-  shares: boolean;
   readOnly: boolean;
   deploy: boolean;
   mint: boolean;
@@ -25,7 +24,6 @@ export function processArguments(): {
   const withdraw = process.env.WITHDRAW ?? "false";
   const noLog = process.env.NO_LOG ?? "false";
   const approveTransfer = process.env.APPROVE_TRANSFER ?? "false";
-  const shares = process.env.SHARES ?? "false";
   const readOnly = process.env.READ_ONLY ?? "false";
   const useLocalCloudWorker = process.env.CLOUD === "local";
   const deploy = process.env.DEPLOY === "true";
@@ -48,7 +46,6 @@ export function processArguments(): {
     withdraw: withdraw === "true",
     noLog: noLog === "true",
     approveTransfer: approveTransfer === "true",
-    shares: shares === "true",
     readOnly: readOnly === "true",
     deploy,
     mint,

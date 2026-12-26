@@ -23,8 +23,9 @@ export class Whitelist extends Struct({
     return this.list.isSome();
   }
 
-  async load(): Promise<OffchainMapOption> {
-    return this.list.load();
+  /** Loads the list. `name` is the one that the whitelist was created with. */
+  async load(name: string = "whitelist"): Promise<OffchainMapOption> {
+    return this.list.load(name);
   }
 
   /**

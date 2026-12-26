@@ -1,5 +1,6 @@
 import { Mina, PublicKey, TokenId, Field } from "o1js";
 import { fetchMinaAccount } from "../fetch.js";
+import { assertContractState, contractStateSize } from "../state.js";
 import {
   BalanceRequestParams,
   BalanceResponse,
@@ -50,6 +51,9 @@ export async function getContractInfo(params: {
   const name = Object.keys(vk).find(
     (key) => vk[key].hash === verificationKeyHash
   );
+  // The state fields that a known contract does not use must be zero
+  if (name !== undefined && contractStateSize[name] !== undefined)
+    assertContractState(name, account.zkapp.appState);
   const derivedTokenId = TokenId.derive(publicKey, tokenId);
   const info0: ContractInfo = {
     name: { type: "name", value: name ?? "unknown" },
@@ -146,7 +150,7 @@ export async function getContractInfo(params: {
           type: "bigint",
           value: adminTokenBalance.toString(),
           presentation: formatBalanceInternal(
-            Number(adminTokenBalance / BigInt(1 << (decimals ?? 9)))
+            Number(adminTokenBalance / BigInt(10 ** (decimals ?? 9)))
           ),
         };
       }

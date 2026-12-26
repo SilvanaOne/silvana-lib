@@ -334,15 +334,9 @@ function NFTAdvancedAdminContract(params: {
       senderAmount.isSome.assertTrue(
         NFTAdvancedAdminContractErrors.senderNotWhitelisted
       );
-      const mintParams = await Provable.witnessAsync(
-        MintParamsOption,
-        async () => {
-          // only creator can mint
-          // can be changed in the future to support CMS
-          return MintParamsOption.none();
-        }
-      );
-      return mintParams;
+      // Only the creator can mint.
+      // The answer must be a constant or be constrained: a witness could be replaced by the prover
+      return MintParamsOption.none();
     }
 
     /**

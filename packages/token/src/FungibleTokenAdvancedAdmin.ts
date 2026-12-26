@@ -33,7 +33,8 @@ export class AdvancedAdminData extends Struct({
   ): AdvancedAdminData {
     const { totalSupply, requireAdminSignatureForMint, anyoneCanMint } = params;
     return new AdvancedAdminData({
-      totalSupply: UInt64.from(totalSupply ?? 0),
+      totalSupply:
+        totalSupply === undefined ? UInt64.MAXINT() : UInt64.from(totalSupply),
       requireAdminSignatureForMint: Bool(requireAdminSignatureForMint ?? false),
       anyoneCanMint: Bool(anyoneCanMint ?? false),
     });
@@ -63,8 +64,10 @@ export class AdvancedAdminData extends Struct({
   }
 }
 
-export interface FungibleTokenWhitelistedAdminDeployProps
-  extends Exclude<DeployArgs, undefined> {
+export interface FungibleTokenWhitelistedAdminDeployProps extends Exclude<
+  DeployArgs,
+  undefined
+> {
   adminPublicKey: PublicKey;
   tokenContract: PublicKey;
   totalSupply: UInt64;
@@ -113,6 +116,8 @@ export class FungibleTokenAdvancedAdmin
     this.whitelist.set(props.whitelist);
     this.account.permissions.set({
       ...Permissions.default(),
+      // Without it, anyone could mint and burn the tokens that track the minted amounts
+      access: Permissions.proof(),
       setVerificationKey:
         Permissions.VerificationKey.proofDuringCurrentVersion(),
       setPermissions: Permissions.impossible(),
@@ -121,10 +126,9 @@ export class FungibleTokenAdvancedAdmin
 
   events = { updateWhitelist: Whitelist };
 
-  /** Update the verification key.
-   * Note that because we have set the permissions for setting
-   * the verification key to `impossibleDuringCurrentVersion()`,
-   * this will only be possible in case of a protocol update that requires an update.
+  /**
+   * Updates the verification key. The admin can do it at any time, with a signature.
+   * So the holders of the token have to trust the admin: a new contract can have other rules for the mint.
    */
   @method
   async updateVerificationKey(vk: VerificationKey) {
@@ -159,11 +163,18 @@ export class FungibleTokenAdvancedAdmin
     const tokenId = TokenId.derive(tokenContract); // it is NOT this.tokenId
     const adminTokenId = this.deriveTokenId(); // it is NOT this.tokenId
 
-    // Does this guarantee that the call is from the token contract?
-    // TODO: If not, consider adding a sync method to handle the case when
-    // the contract will be called not from the token contract
-    // and the totalSupply will run out of sync with the token contract
     _accountUpdate.body.tokenId.assertEquals(tokenId);
+
+    // Accept the call only from the token contract. Otherwise, anyone could use up the amounts
+    // that other addresses are allowed to mint, without minting anything.
+    // This account update may use the token of its parent, and passes that right to its child.
+    // The child touches the account that tracks the circulation of the token, which fails
+    // if the parent is not the token contract. approveBase() of the token contract
+    // does not approve account updates for this account, so the call can only come from mint().
+    this.self.body.mayUseToken = AccountUpdate.MayUseToken.ParentsOwnToken;
+    const callerCheck = AccountUpdate.default(tokenContract, tokenId);
+    callerCheck.body.mayUseToken = AccountUpdate.MayUseToken.InheritFromParent;
+    this.self.approve(callerCheck);
 
     // Create a conditional AccountUpdate to check total supply in case it is limited
     const maxAdditionalSupply = adminData.totalSupply.sub(amount);
@@ -181,7 +192,13 @@ export class FungibleTokenAdvancedAdmin
 
     const whitelist = this.whitelist.getAndRequireEquals();
     const whitelistedAmount = await whitelist.getWhitelistedAmount(address);
-    whitelistedAmount.isSome
+    // An empty whitelist has an amount for every address, so it allows nothing by itself:
+    // then only `anyoneCanMint` or the signature of the admin can allow the mint
+    Provable.if(
+      whitelist.isSome(),
+      whitelistedAmount.isSome,
+      adminData.requireAdminSignatureForMint
+    )
       .or(adminData.anyoneCanMint)
       .assertTrue("Cannot mint to non-whitelisted address");
     const maxMintAmount = Provable.if(

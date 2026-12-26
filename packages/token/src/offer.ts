@@ -12,15 +12,9 @@ import {
   Field,
   Struct,
 } from "o1js";
-import { Whitelist } from "@silvana-one/storage";
+import { setRemainingStateToZero, Whitelist } from "@silvana-one/storage";
 import { FungibleToken } from "./FungibleToken.js";
 import { mulDiv } from "./div.js";
-
-export interface FungibleTokenOfferContractDeployProps
-  extends Exclude<DeployArgs, undefined> {
-  /** The whitelist. */
-  whitelist: Whitelist;
-}
 
 export class OfferEvent extends Struct({
   amount: UInt64,
@@ -33,10 +27,15 @@ export class FungibleTokenOfferContract extends SmartContract {
   @state(PublicKey) token = State<PublicKey>();
   @state(Whitelist) whitelist = State<Whitelist>();
 
-  async deploy(args: FungibleTokenOfferContractDeployProps) {
+  /**
+   * Deploys the contract.
+   * It does not set the state: `initialize()` sets all of it and must be called in the same transaction.
+   */
+  async deploy(args?: DeployArgs) {
     await super.deploy(args);
-    this.whitelist.set(args.whitelist);
     this.account.permissions.set({
+      // The `access` permission stays `none`: the offer is a token account,
+      // and the token contract does not approve an account update that changes it
       ...Permissions.default(),
       send: Permissions.proof(),
       setVerificationKey:
@@ -52,12 +51,18 @@ export class FungibleTokenOfferContract extends SmartContract {
     updateWhitelist: Whitelist,
   };
 
+  /**
+   * Sets the state and deposits the tokens.
+   * Can be called only once, in the same transaction as `deploy()`.
+   */
   @method async initialize(
     seller: PublicKey, // we are short of AccountUpdates here, so we use this parameter instead of this.sender.getUnconstrained()
     token: PublicKey,
     amount: UInt64,
-    price: UInt64
+    price: UInt64,
+    whitelist: Whitelist
   ) {
+    // This method sets all the state fields, which makes provedState true
     this.account.provedState.requireEquals(Bool(false));
     const tokenContract = new FungibleToken(token);
     const tokenId = tokenContract.deriveTokenId();
@@ -67,6 +72,8 @@ export class FungibleTokenOfferContract extends SmartContract {
     this.seller.set(seller);
     this.price.set(price);
     this.token.set(token);
+    this.whitelist.set(whitelist);
+    setRemainingStateToZero(this.self);
     this.emitEvent("offer", { amount, address: seller } as OfferEvent);
   }
 

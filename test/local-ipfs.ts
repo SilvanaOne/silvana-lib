@@ -65,8 +65,6 @@ export function useLocalIpfs(): void {
         ? new Response(new Uint8Array(file))
         : new Response("not found", { status: 404 });
     }
-    throw new Error(
-      `Local IPFS: no answer for ${url.hostname}${url.pathname}`
-    );
+    throw new Error(`Local IPFS: no answer for ${url.hostname}${url.pathname}`);
   };
 }

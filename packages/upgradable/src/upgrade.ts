@@ -1,5 +1,6 @@
 import {
   Bool,
+  DeployArgs,
   method,
   Permissions,
   Provable,
@@ -15,6 +16,7 @@ import {
   loadIndexedMerkleMap,
   createIpfsURL,
   IndexedMapSerialized,
+  setRemainingStateToZero,
   Storage,
 } from "@silvana-one/storage";
 import {
@@ -24,6 +26,8 @@ import {
 } from "./upgradable.js";
 import {
   UpgradeAuthorityDatabase,
+  ValidatorsDecision,
+  ValidatorsDecisionState,
   ValidatorsState,
   UpgradeDatabaseState,
   ValidatorsVotingProof,
@@ -33,6 +37,7 @@ import {
 
 export {
   VerificationKeyUpgradeAuthority,
+  VerificationKeyUpgradeAuthorityErrors,
   UpgradeAuthorityDatabase,
   ValidatorsListEvent,
   ValidatorsListData,
@@ -64,6 +69,16 @@ class ValidatorsListEvent extends Struct({
  */
 const VerificationKeyUpgradeAuthorityErrors = {
   WrongNewVerificationKeyHash: "Wrong new verification key hash",
+  AlreadyUpdated: "The version of the upgrade database should be higher",
+  WrongVotingVerificationKey: "Wrong verification key of the voting proof",
+  WrongVotingStart: "The voting proof should start before the first vote",
+  WrongDecision: "The decision has changed during the voting",
+  WrongValidators: "The decision is for another list of validators",
+  WrongChain: "The decision is for another chain",
+  WrongDecisionType: "The decision is for another method",
+  WrongContract: "The decision is for another contract",
+  NoMajority: "The majority of the validators should vote for the decision",
+  WrongNewValidators: "The validators voted for another new list",
 };
 
 /**
@@ -111,13 +126,14 @@ class VerificationKeyUpgradeAuthority
   };
 
   /**
-   * Deploys the contract and sets the initial state.
+   * Deploys the contract.
+   * It does not set the state: `initialize()` sets all of it and must be called in the same transaction.
    */
-  async deploy() {
-    await super.deploy();
-    this.upgradeDatabasePacked.set(UpgradeDatabaseState.empty().pack());
+  async deploy(args?: DeployArgs) {
+    await super.deploy(args);
     this.account.permissions.set({
       ...Permissions.default(),
+      access: Permissions.proof(),
       setVerificationKey:
         // The contract needs to be redeployed in the case of an upgrade.
         Permissions.VerificationKey.impossibleDuringCurrentVersion(),
@@ -127,6 +143,8 @@ class VerificationKeyUpgradeAuthority
 
   /**
    * Initializes the contract with validators and sets the verification key hash.
+   * The upgrade database is empty until the validators approve the first one.
+   * Can be called only once, in the same transaction as `deploy()`.
    *
    * @param {ValidatorsState} validators - The initial validators state.
    * @param {Storage} storage - Off-chain storage information, e.g., IPFS hash.
@@ -138,9 +156,12 @@ class VerificationKeyUpgradeAuthority
     storage: Storage,
     verificationKeyHash: Field
   ) {
+    // This method sets all the state fields, which makes provedState true
     this.account.provedState.requireEquals(Bool(false));
     await this.setValidatorsList(validators, storage);
     this.verificationKeyHash.set(verificationKeyHash);
+    this.upgradeDatabasePacked.set(UpgradeDatabaseState.empty().pack());
+    setRemainingStateToZero(this.self);
   }
 
   /**
@@ -205,21 +226,19 @@ class VerificationKeyUpgradeAuthority
    * @param {VerificationKey} vk - The verification key to validate the proof.
    */
   @method
-  async updateDatabase(
-    proof: ValidatorsVotingProof,
-    vk: VerificationKey,
-    validators: ValidatorsState
-  ) {
+  async updateDatabase(proof: ValidatorsVotingProof, vk: VerificationKey) {
     const oldUpgradeDatabase = UpgradeDatabaseState.unpack(
       this.upgradeDatabasePacked.getAndRequireEquals()
     );
     const upgradeDatabase = proof.publicInput.decision.upgradeDatabase;
-    upgradeDatabase.version.assertGreaterThan(oldUpgradeDatabase.version);
+    upgradeDatabase.version.assertGreaterThan(
+      oldUpgradeDatabase.version,
+      VerificationKeyUpgradeAuthorityErrors.AlreadyUpdated
+    );
     await this.checkValidatorsDecision(
       proof,
       vk,
-      ValidatorDecisionType["updateDatabase"],
-      validators
+      ValidatorDecisionType["updateDatabase"]
     );
 
     // This does not create a constraint on the storage,
@@ -243,12 +262,13 @@ class VerificationKeyUpgradeAuthority
   /**
    * Updates the validators list based on validator votes.
    *
-   * @param {ValidatorsState} validators - The new validators state.
+   * @param {ValidatorsState} validators - The new validators state that the validators voted for.
    * @param {Storage} storage - The storage associated with the validators list.
+   * It is only emitted in the event. The validators do not vote for it, so check the list against its root.
    * @param {ValidatorsVotingProof} proof - The proof of validators voting.
    * @param {VerificationKey} vk - The verification key to validate the proof.
    */
-  @method // add proof of validators voting
+  @method
   async updateValidatorsList(
     validators: ValidatorsState,
     storage: Storage,
@@ -258,8 +278,12 @@ class VerificationKeyUpgradeAuthority
     await this.checkValidatorsDecision(
       proof,
       vk,
-      ValidatorDecisionType["updateValidatorsList"],
-      validators
+      ValidatorDecisionType["updateValidatorsList"]
+    );
+    ValidatorsState.assertEquals(
+      validators,
+      proof.publicInput.decision.updateValidatorsList,
+      VerificationKeyUpgradeAuthorityErrors.WrongNewValidators
     );
     await this.setValidatorsList(validators, storage);
   }
@@ -274,21 +298,53 @@ class VerificationKeyUpgradeAuthority
   async checkValidatorsDecision(
     proof: ValidatorsVotingProof,
     vk: VerificationKey,
-    decisionType: Field,
-    validatorsState: ValidatorsState
+    decisionType: Field
   ) {
+    const { decision } = proof.publicInput;
     this.network.globalSlotSinceGenesis.requireBetween(
       UInt32.zero,
-      proof.publicInput.decision.expiry
+      decision.expiry
     );
-    vk.hash.assertEquals(this.verificationKeyHash.getAndRequireEquals());
+    vk.hash.assertEquals(
+      this.verificationKeyHash.getAndRequireEquals(),
+      VerificationKeyUpgradeAuthorityErrors.WrongVotingVerificationKey
+    );
     proof.verify(vk);
-    proof.publicInput.decision.validators
+    // The proof covers the votes between its input and its output,
+    // so the input must be the state before the first vote
+    ValidatorsDecisionState.assertEquals(
+      proof.publicInput,
+      ValidatorsDecisionState.startVoting(decision),
+      VerificationKeyUpgradeAuthorityErrors.WrongVotingStart
+    );
+    ValidatorsDecision.assertEquals(
+      proof.publicOutput.decision,
+      decision,
+      VerificationKeyUpgradeAuthorityErrors.WrongDecision
+    );
+    decision.validators
       .hash()
-      .assertEquals(this.validators.getAndRequireEquals());
-    proof.publicInput.decision.decisionType.assertEquals(decisionType);
-    proof.publicInput.decision.contractAddress.assertEquals(this.address);
-    validatorsState.hash().assertEquals(this.validators.getAndRequireEquals());
-    proof.publicOutput.yesVotes.mul(2).assertGreaterThan(validatorsState.count);
+      .assertEquals(
+        this.validators.getAndRequireEquals(),
+        VerificationKeyUpgradeAuthorityErrors.WrongValidators
+      );
+    decision.chainId.assertEquals(
+      decision.validators.chainId,
+      VerificationKeyUpgradeAuthorityErrors.WrongChain
+    );
+    decision.decisionType.assertEquals(
+      decisionType,
+      VerificationKeyUpgradeAuthorityErrors.WrongDecisionType
+    );
+    decision.contractAddress
+      .equals(this.address)
+      .assertTrue(VerificationKeyUpgradeAuthorityErrors.WrongContract);
+    // More than a half of all the validators should vote for the decision
+    proof.publicOutput.yesVotes
+      .mul(2)
+      .assertGreaterThan(
+        decision.validators.count,
+        VerificationKeyUpgradeAuthorityErrors.NoMajority
+      );
   }
 }

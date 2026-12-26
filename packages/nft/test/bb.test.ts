@@ -22,6 +22,10 @@ import { TEST_ACCOUNTS } from "./helpers/config.js";
 import { BulletinBoard } from "../src/index.js";
 import { processArguments } from "./helpers/utils.js";
 import { compile } from "./helpers/compile.js";
+import {
+  assertPermissions,
+  assertUnusedState,
+} from "../../../test/local-chain.js";
 
 let { chain, proofsEnabled, noLog } = processArguments();
 const networkId = chain === "mina:mainnet" ? "mainnet" : "devnet";
@@ -137,6 +141,13 @@ describe(`Bulletin Board contract tests: ${chain} ${
       expectedTxStatus
     );
     console.timeEnd("deployed BulletinBoard");
+    await fetchMinaAccount({ publicKey: zkBulletinBoardKey, force: true });
+    assertUnusedState(zkBulletinBoardKey, 3);
+    assertPermissions(zkBulletinBoardKey, {
+      access: "proof",
+      setVerificationKey: "proof",
+      setPermissions: "impossible",
+    });
   });
 
   it("should send a messages to the BulletinBoard", async () => {

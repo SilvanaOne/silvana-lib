@@ -11,7 +11,6 @@ import {
   fetchLastBlock,
   PublicKey,
   Poseidon,
-  UInt8,
 } from "o1js";
 import {
   fetchMinaAccount,
@@ -35,17 +34,10 @@ import {
   AuctionFactory,
   Auction,
   AdminData,
-  NFTCollectionContractConstructor,
-  TransferByProofParams,
   TransferBySignatureParams,
   NFTTransactionContext,
-  NFTSharesFactory,
-  NFTOwnerContractConstructor,
   NFTAdminContractConstructor,
-  NFTApprovalContractConstructor,
-  CollectionFactory,
-  NFTStandardUpdate,
-  NFTUpdateContractConstructor,
+  NonFungibleTokenContractsFactory,
 } from "../src/index.js";
 import {
   VerificationKeyUpgradeAuthority,
@@ -60,7 +52,7 @@ import { compile } from "./helpers/compile.js";
 import { randomMetadata } from "./helpers/metadata.js";
 import { Whitelist, Storage, sleep } from "@silvana-one/storage";
 
-let { chain, proofsEnabled, useAdvancedAdmin, withdraw, noLog, approveTransfer, shares } =
+let { chain, proofsEnabled, useAdvancedAdmin, withdraw, noLog, approveTransfer } =
   processArguments();
 
 if (approveTransfer) {
@@ -79,115 +71,23 @@ type TestPublicKey = Mina.TestPublicKey;
 
 let nftContractVk: VerificationKey;
 let collectionVk: VerificationKey;
-let sharesCollectionVk: VerificationKey;
-let sharesApprovalVk: VerificationKey;
 let adminVk: VerificationKey;
-let sharesAdminVk: VerificationKey;
 let upgradeAuthorityVk: VerificationKey;
 let validatorsVotingVk: VerificationKey;
 let offerVk: VerificationKey;
-let tokenVk: VerificationKey;
-let tokenAdminVk: VerificationKey;
-let sharesVk: VerificationKey;
 const zkNFTKey = TestPublicKey.random();
 const zkCollectionKey = TestPublicKey.random();
 const zkAdminKey = TestPublicKey.random();
 const zkAuctionKey = TestPublicKey.random();
-const zkTokenKey = TestPublicKey.random();
-const zkTokenAdminKey = TestPublicKey.random();
-const zkSharesKey = TestPublicKey.random();
 const upgradeAuthority = TestPublicKey.random();
 const upgradeAuthorityContract = new VerificationKeyUpgradeAuthority(
   upgradeAuthority
 );
 
-export function AuctionContractsFactory(params: {
-  useAdvancedAdmin: boolean;
-  approval: "auction" | "shares";
-}) {
-  const { useAdvancedAdmin, approval } = params;
-
-  let Collection: ReturnType<typeof CollectionFactory>;
-  let Approval: NFTApprovalContractConstructor;
-  let Update: NFTUpdateContractConstructor;
-  let Auction: ReturnType<typeof AuctionFactory>;
-  let Admin = useAdvancedAdmin ? NFTAdvancedAdmin : NFTAdmin;
-  let { NFTSharesAdmin, NFTSharesOwner, FungibleToken } = NFTSharesFactory({
-    auctionContract: () => Auction,
-  });
-
-  function getCollection(): NFTCollectionContractConstructor {
-    if (!Collection) {
-      throw new Error("Collection constructor not set up yet!");
-    }
-    return Collection as unknown as NFTCollectionContractConstructor;
-  }
-  function getApproval(): NFTApprovalContractConstructor {
-    if (!Approval) {
-      throw new Error("Approval constructor not set up yet!");
-    }
-    return Approval as unknown as NFTApprovalContractConstructor;
-  }
-  function getUpdate(): NFTUpdateContractConstructor {
-    if (!Update) {
-      throw new Error("Update constructor not set up yet!");
-    }
-    return Update as unknown as NFTUpdateContractConstructor;
-  }
-  function getOwner(): NFTOwnerContractConstructor {
-    if (!NFTSharesOwner) {
-      throw new Error("Owner constructor not set up yet!");
-    }
-    return NFTSharesOwner as unknown as NFTOwnerContractConstructor;
-  }
-
-  Auction = AuctionFactory({
-    collectionContract: getCollection,
-  });
-
-  Approval =
-    approval === "auction"
-      ? (Auction as unknown as NFTApprovalContractConstructor)
-      : (NFTSharesOwner as unknown as NFTApprovalContractConstructor);
-
-  Update = NFTStandardUpdate;
-
-  Collection = CollectionFactory({
-    adminContract: () => Admin as unknown as NFTAdminContractConstructor,
-    ownerContract: getOwner,
-    approvalContract: getApproval,
-    updateContract: getUpdate,
-  });
-
-  return {
-    Collection,
-    Approval,
-    Admin,
-    NFTSharesAdmin,
-    FungibleToken,
-    NFTSharesOwner,
-  };
-}
-
-const {
-  Collection,
-  Approval,
-  Admin,
-  NFTSharesAdmin,
-  FungibleToken,
-  NFTSharesOwner,
-} = AuctionContractsFactory({
-  useAdvancedAdmin,
-  approval: "auction",
-});
-
-const {
-  Collection: SharesCollection,
-  Admin: SharesAdmin,
-  NFTSharesOwner: NFTSharesOwner2,
-} = AuctionContractsFactory({
-  useAdvancedAdmin,
-  approval: "shares",
+const Admin = useAdvancedAdmin ? NFTAdvancedAdmin : NFTAdmin;
+const { Collection, Approval } = NonFungibleTokenContractsFactory({
+  adminContract: Admin as unknown as NFTAdminContractConstructor,
+  approvalFactory: AuctionFactory,
 });
 
 const NonFungibleTokenAuctionContract = Approval as unknown as ReturnType<
@@ -195,10 +95,6 @@ const NonFungibleTokenAuctionContract = Approval as unknown as ReturnType<
 >;
 
 const collectionContract = new Collection(zkCollectionKey);
-const sharesCollectionContract = new SharesCollection(zkCollectionKey);
-const tokenContract = new FungibleToken(zkTokenKey);
-const tokenAdminContract = new NFTSharesAdmin(zkTokenAdminKey);
-const sharesOwnerContract = new NFTSharesOwner(zkSharesKey);
 const tokenId = collectionContract.deriveTokenId();
 const adminContract = new Admin(zkAdminKey);
 const auctionContract = new NonFungibleTokenAuctionContract(zkAuctionKey);
@@ -217,7 +113,6 @@ const validators = [
 ];
 const creator = whitelistedUsers[0];
 const auctioneer = whitelistedUsers[4];
-const sharesAdmin = whitelistedUsers[6];
 let owner = creator;
 
 interface NFTParams {
@@ -231,9 +126,7 @@ const nftParams: NFTParams[] = [];
 
 describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
   useAdvancedAdmin ? "advanced " : ""
-}${approveTransfer ? "approve " : ""}${shares ? "shares " : ""}${
-  noLog ? "noLog" : ""
-}`, () => {
+}${approveTransfer ? "approve " : ""}${noLog ? "noLog" : ""}`, () => {
   const originalConsoleLog = console.log;
 
   if (noLog) {
@@ -291,9 +184,6 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     );
     console.log("AdvancedAdmin:", useAdvancedAdmin);
     console.log("Auction contract address:", zkAuctionKey.toBase58());
-    console.log("Token contract address:", zkTokenKey.toBase58());
-    console.log("Token admin contract address:", zkTokenAdminKey.toBase58());
-    console.log("Shares NFT owner contract address:", zkSharesKey.toBase58());
 
     if (chain === "mina:local" || chain === "mina:lightnet") {
       await fetchMinaAccount({ publicKey: faucet, force: true });
@@ -400,16 +290,6 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.log("Admin vk hash:", adminVk.hash.toJSON());
   });
 
-  it("should compile Shares Admin", async () => {
-    console.time("compiled Shares Admin");
-    const verificationKey = await compile(SharesAdmin);
-    sharesAdminVk = verificationKey;
-    console.timeEnd("compiled Shares Admin");
-    console.log("Shares Admin vk hash:", sharesAdminVk.hash.toJSON());
-    assert.strictEqual(sharesAdminVk.hash.toJSON(), adminVk.hash.toJSON());
-    assert.strictEqual(sharesAdminVk.data, adminVk.data);
-  });
-
   it(
     "should compile UpgradeAuthority",
     { skip: !useAdvancedAdmin },
@@ -433,26 +313,6 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.log("Collection vk hash:", collectionVk.hash.toJSON());
   });
 
-  it(
-    "should compile Shares Collection",
-    { skip: !shares || withdraw },
-    async () => {
-      console.time("compiled Shares Collection");
-      const verificationKey = await compile(SharesCollection);
-      sharesCollectionVk = verificationKey;
-      console.timeEnd("compiled Shares Collection");
-      console.log(
-        "Shares Collection vk hash:",
-        sharesCollectionVk.hash.toJSON()
-      );
-      assert.strictEqual(
-        sharesCollectionVk.hash.toJSON(),
-        collectionVk.hash.toJSON()
-      );
-      assert.strictEqual(sharesCollectionVk.data, collectionVk.data);
-    }
-  );
-
   it("should compile Auction Contract", async () => {
     console.time("compiled Auction Contract");
     const verificationKey = await compile(NonFungibleTokenAuctionContract);
@@ -460,50 +320,6 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.timeEnd("compiled Auction Contract");
     console.log("Auction Contract vk hash:", offerVk.hash.toJSON());
   });
-
-  it("should compile Token Admin Contract", { skip: !shares }, async () => {
-    console.time("compiled Token Admin Contract");
-    const verificationKey = await compile(NFTSharesAdmin);
-    tokenAdminVk = verificationKey;
-    console.timeEnd("compiled Token Admin Contract");
-    console.log("Token Admin Contract vk hash:", tokenAdminVk.hash.toJSON());
-  });
-
-  it("should compile Token Contract", { skip: !shares }, async () => {
-    console.time("compiled Token Contract");
-    const verificationKey = await compile(FungibleToken);
-    tokenVk = verificationKey;
-    console.timeEnd("compiled Token Contract");
-    console.log("Token Contract vk hash:", tokenVk.hash.toJSON());
-  });
-
-  it("should compile Shares Owner Contract", { skip: !shares }, async () => {
-    console.time("compiled Shares Owner Contract");
-    const verificationKey = await compile(NFTSharesOwner);
-    sharesVk = verificationKey;
-    console.timeEnd("compiled Shares Owner Contract");
-    console.log("Shares Owner Contract vk hash:", sharesVk.hash.toJSON());
-  });
-
-  it(
-    "should compile Shares Owner Contract (2)",
-    { skip: !shares || withdraw },
-    async () => {
-      console.time("compiled Shares Approval Contract");
-      const verificationKey = await compile(NFTSharesOwner2);
-      sharesApprovalVk = verificationKey;
-      console.timeEnd("compiled Shares Approval Contract");
-      console.log(
-        "Shares Approval Contract vk hash:",
-        sharesApprovalVk.hash.toJSON()
-      );
-      assert.strictEqual(
-        sharesApprovalVk.hash.toJSON(),
-        sharesVk.hash.toJSON()
-      );
-      assert.strictEqual(sharesApprovalVk.data, sharesVk.data);
-    }
-  );
 
   it(
     "should compile ValidatorsVoting",
@@ -641,10 +457,6 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
               })),
               {
                 address: zkAuctionKey,
-                amount: 50_000_000_000,
-              },
-              {
-                address: zkSharesKey,
                 amount: 50_000_000_000,
               },
             ],
@@ -879,7 +691,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
         : (await fetchLastBlock()).globalSlotSinceGenesis;
     console.log("slot", slot.toBigint());
     const auctionEndTime = slot.add(
-      UInt32.from((shares ? 20 : 10) * (chain === "mina:lightnet" ? 2 : 1))
+      UInt32.from(10 * (chain === "mina:lightnet" ? 2 : 1))
     );
     console.log("auctionEndTime", auctionEndTime.toBigint());
 
@@ -936,100 +748,6 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.timeEnd("auctioned NFT");
   });
 
-  it("should deploy NFT Shares Owner", { skip: !shares }, async () => {
-    Memory.info("before NFT Shares Owner");
-    console.time("NFT Shares Owner");
-    await fetchMinaAccount({ publicKey: sharesAdmin, force: true });
-
-    const tx = await Mina.transaction(
-      {
-        sender: sharesAdmin,
-        fee: 100_000_000,
-        memo: `NFT Shares Owner ${name}`.substring(0, 30),
-      },
-      async () => {
-        AccountUpdate.fundNewAccount(sharesAdmin, 4);
-        await tokenAdminContract.deploy({
-          admin: sharesAdmin,
-          owner: zkSharesKey,
-        });
-        await tokenContract.deploy({
-          symbol: "NFT_SH",
-          src: "NFT Shares tokens",
-          allowUpdates: true,
-        });
-        await tokenContract.initialize(
-          zkTokenAdminKey,
-          UInt8.from(9),
-          Bool(false)
-        );
-        await sharesOwnerContract.deploy({
-          admin: sharesAdmin,
-          owner: zkTokenKey,
-          collection: zkCollectionKey,
-          nft: zkNFTKey,
-          auction: zkAuctionKey,
-          maxBuyPrice: UInt64.from(25_000_000_000),
-          minSellPrice: UInt64.from(30_000_000_000),
-          uri: "NFT Shares owner",
-        });
-      }
-    );
-    await tx.prove();
-    assert.strictEqual(
-      (
-        await sendTx({
-          tx: tx.sign([
-            sharesAdmin.key,
-            zkSharesKey.key,
-            zkTokenKey.key,
-            zkTokenAdminKey.key,
-          ]),
-          description: "NFT Shares Owner",
-        })
-      )?.status,
-      expectedTxStatus
-    );
-
-    console.timeEnd("NFT Shares Owner");
-  });
-
-  it("should subscribe to NFT Shares", { skip: !shares }, async () => {
-    const users = [whitelistedUsers[3], whitelistedUsers[4]];
-    Memory.info("before NFT Shares Subscription");
-    for (let i = 0; i < users.length; i++) {
-      const user = users[i];
-      const tokenId = tokenContract.deriveTokenId();
-      await fetchMinaAccount({ publicKey: user, force: true });
-      await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-      await fetchMinaAccount({ publicKey: zkTokenKey, force: true });
-      await fetchMinaAccount({ publicKey: zkTokenKey, tokenId, force: true });
-      await fetchMinaAccount({ publicKey: zkTokenAdminKey, force: true });
-
-      const tx = await Mina.transaction(
-        {
-          sender: user,
-          fee: 100_000_000,
-          memo: `NFT Shares Subscription (${i + 1})`.substring(0, 30),
-        },
-        async () => {
-          AccountUpdate.fundNewAccount(user, 1);
-          await tokenContract.mint(user, UInt64.from(10_000_000_000));
-        }
-      );
-      await tx.prove();
-      assert.strictEqual(
-        (
-          await sendTx({
-            tx: tx.sign([user.key]),
-            description: `NFT Shares Subscription (${i + 1})`,
-          })
-        )?.status,
-        expectedTxStatus
-      );
-    }
-  });
-
   it("should bid NFT (1)", async () => {
     Memory.info("before bid 1");
     console.time("bid NFT 1");
@@ -1075,73 +793,9 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.timeEnd("bid NFT 1");
   });
 
-  it("should bid NFT (2) with NFT Shares", { skip: !shares }, async () => {
+  it("should bid NFT (2)", async () => {
     Memory.info("before bid 2");
-    console.time("bid NFT 2 shares");
-    const buyer = whitelistedUsers[3];
-    await fetchMinaAccount({ publicKey: sharesAdmin, force: true });
-    await fetchMinaAccount({ publicKey: zkAuctionKey, force: true });
-    await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-    const tokenId = tokenContract.deriveTokenId();
-    await fetchMinaAccount({ publicKey: buyer, tokenId, force: true });
-    console.log("tokenId", tokenId.toJSON());
-    console.log("buyer", buyer.toBase58());
-    console.log("zkTokenKey", zkTokenKey.toBase58());
-    const slot =
-      chain === "mina:local"
-        ? Mina.currentSlot()
-        : (await fetchLastBlock()).globalSlotSinceGenesis;
-    console.log("slot", slot.toBigint());
-
-    const outstandingShares = sharesOwnerContract.sharesOutstanding.get();
-    console.log(
-      "Outstanding shares",
-      outstandingShares.toBigInt() / 1_000_000_000n
-    );
-    const sharesBalance = Mina.getAccount(buyer, tokenId).balance;
-    console.log(
-      "User shares balance",
-      sharesBalance.toBigInt() / 1_000_000_000n,
-      `(${
-        (sharesBalance.toBigInt() * 100n) / outstandingShares.toBigInt()
-      }%, required min 25%)`
-    );
-    console.log(
-      "Shares balance in MINA",
-      await accountBalanceMina(zkSharesKey)
-    );
-    const balance = sharesOwnerContract.account.balance.get();
-    console.log("Shares balance", balance.toBigInt());
-
-    const tx = await Mina.transaction(
-      {
-        sender: buyer,
-        fee: 100_000_000,
-        memo: `Bid with Shares NFT ${name}`.substring(0, 30),
-      },
-      async () => {
-        await sharesOwnerContract.bid(UInt64.from(17_000_000_000));
-        //await tokenContract.approveAccountUpdate(sharesOwnerContract.self);
-      }
-    );
-    await tx.prove();
-    assert.strictEqual(
-      (
-        await sendTx({
-          tx: tx.sign([buyer.key]),
-          description: "bid 2 shares",
-        })
-      )?.status,
-      expectedTxStatus
-    );
-    console.timeEnd("bid NFT 2 shares");
-    await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-    console.log("Shares balance", await accountBalanceMina(zkSharesKey));
-  });
-
-  it("should bid NFT (3)", async () => {
-    Memory.info("before bid 3");
-    console.time("bid NFT 3");
+    console.time("bid NFT 2");
     const buyer = whitelistedUsers[4];
     await fetchMinaAccount({ publicKey: buyer, force: true });
     await fetchMinaAccount({ publicKey: zkAuctionKey, force: true });
@@ -1165,7 +819,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
       {
         sender: buyer,
         fee: 100_000_000,
-        memo: `Bid NFT (3) ${name}`.substring(0, 30),
+        memo: `Bid NFT (2) ${name}`.substring(0, 30),
       },
       async () => {
         await auctionContract.bid(UInt64.from(18_000_000_000), buyer);
@@ -1176,76 +830,12 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
       (
         await sendTx({
           tx: tx.sign([buyer.key]),
-          description: "bid 3",
+          description: "bid 2",
         })
       )?.status,
       expectedTxStatus
     );
-    console.timeEnd("bid NFT 3");
-  });
-
-  it("should bid NFT (4) with NFT Shares", { skip: !shares }, async () => {
-    Memory.info("before bid 4");
-    console.time("bid NFT 4 shares");
-    const buyer = whitelistedUsers[4];
-    await fetchMinaAccount({ publicKey: sharesAdmin, force: true });
-    await fetchMinaAccount({ publicKey: zkAuctionKey, force: true });
-    await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-    const tokenId = tokenContract.deriveTokenId();
-    await fetchMinaAccount({ publicKey: buyer, tokenId, force: true });
-    console.log("tokenId", tokenId.toJSON());
-    console.log("buyer", buyer.toBase58());
-    console.log("zkTokenKey", zkTokenKey.toBase58());
-    const slot =
-      chain === "mina:local"
-        ? Mina.currentSlot()
-        : (await fetchLastBlock()).globalSlotSinceGenesis;
-    console.log("slot", slot.toBigint());
-
-    const outstandingShares = sharesOwnerContract.sharesOutstanding.get();
-    console.log(
-      "Outstanding shares",
-      outstandingShares.toBigInt() / 1_000_000_000n
-    );
-    const sharesBalance = Mina.getAccount(buyer, tokenId).balance;
-    console.log(
-      "User shares balance",
-      sharesBalance.toBigInt() / 1_000_000_000n,
-      `(${
-        (sharesBalance.toBigInt() * 100n) / outstandingShares.toBigInt()
-      }%, required min 25%)`
-    );
-    console.log(
-      "Shares balance in MINA",
-      await accountBalanceMina(zkSharesKey)
-    );
-    const balance = sharesOwnerContract.account.balance.get();
-    console.log("Shares balance", balance.toBigInt());
-
-    const tx = await Mina.transaction(
-      {
-        sender: buyer,
-        fee: 100_000_000,
-        memo: `Bid with Shares NFT ${name}`.substring(0, 30),
-      },
-      async () => {
-        await sharesOwnerContract.bid(UInt64.from(20_000_000_000));
-        //await tokenContract.approveAccountUpdate(sharesOwnerContract.self);
-      }
-    );
-    await tx.prove();
-    assert.strictEqual(
-      (
-        await sendTx({
-          tx: tx.sign([buyer.key]),
-          description: "bid 4 shares",
-        })
-      )?.status,
-      expectedTxStatus
-    );
-    console.timeEnd("bid NFT 4 shares");
-    await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-    console.log("Shares balance", await accountBalanceMina(zkSharesKey));
+    console.timeEnd("bid NFT 2");
   });
 
   it("should wait for auction end", async () => {
@@ -1324,7 +914,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
       expectedTxStatus
     );
     console.timeEnd("settled auction");
-    owner = shares ? zkSharesKey : whitelistedUsers[4]; // The auction winner, not the user
+    owner = whitelistedUsers[4]; // The auction winner, not the user
 
     await fetchMinaAccount({ publicKey: zkNFTKey, tokenId, force: true });
     const zkNFT = new NFT(zkNFTKey, tokenId);
@@ -1584,7 +1174,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
       },
       async () => {
         // Any address can settle the auction
-        await auctionContract.settleAuctioneerPayment(balance);
+        await auctionContract.settleAuctioneerPayment();
       }
     );
     await tx.prove();
@@ -1600,7 +1190,7 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     console.timeEnd("settled auctioneer payment");
   });
 
-  it("should transfer NFT", { skip: shares && !withdraw }, async () => {
+  it("should transfer NFT", async () => {
     Memory.info("before transfer");
     console.time("transferred NFT");
     await fetchMinaAccount({ publicKey: owner, force: true });
@@ -1664,140 +1254,4 @@ describe(`Auction contracts tests: ${chain} ${withdraw ? "withdraw " : ""}${
     owner = to;
   });
 
-  it(
-    "should transfer NFT from NFTSharesOwner",
-    { skip: !shares || withdraw },
-    async () => {
-      Memory.info("before transfer");
-      console.time("transferred NFT");
-      console.log("zkSharesKey", zkSharesKey.toBase58());
-      const to = whitelistedUsers[7];
-      console.log("to", to.toBase58());
-      await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-      await fetchMinaAccount({ publicKey: zkCollectionKey, force: true });
-      await fetchMinaAccount({ publicKey: zkAdminKey, force: true });
-      await fetchMinaAccount({ publicKey: zkNFTKey, tokenId, force: true });
-      await fetchMinaAccount({ publicKey: to, force: true });
-      const requireTransferApproval = CollectionData.unpack(
-        collectionContract.packedData.get()
-      ).requireTransferApproval.toBoolean();
-      console.log("requireTransferApproval", requireTransferApproval);
-      console.log("sharesOwner balance", await accountBalanceMina(zkSharesKey));
-
-      const nft = nftParams.find(
-        (p) =>
-          p.address.equals(zkNFTKey).toBoolean() &&
-          p.collection.equals(zkCollectionKey).toBoolean()
-      );
-      if (!nft) {
-        throw new Error("NFT not found");
-      }
-      const { name } = nft;
-
-      const tx = await Mina.transaction(
-        {
-          sender: to,
-          fee: 100_000_000,
-          memo: `Transfer NFT ${name}`.substring(0, 30),
-        },
-        async () => {
-          if (requireTransferApproval) {
-            await sharesCollectionContract.adminApprovedTransferByProof(
-              new TransferByProofParams({
-                address: zkNFTKey,
-                from: zkSharesKey,
-                to,
-                price: UInt64Option.fromValue(30_000_000_000n),
-                context: NFTTransactionContext.empty(),
-              })
-            );
-          } else {
-            await sharesCollectionContract.transferByProof(
-              new TransferByProofParams({
-                address: zkNFTKey,
-                from: zkSharesKey,
-                to,
-                price: UInt64Option.fromValue(30_000_000_000n),
-                context: NFTTransactionContext.empty(),
-              })
-            );
-          }
-        }
-      );
-      await tx.prove();
-      assert.strictEqual(
-        (
-          await sendTx({
-            tx: tx.sign([to.key]),
-            description: "transfer from shares",
-          })
-        )?.status,
-        expectedTxStatus
-      );
-      console.timeEnd("transferred NFT");
-      owner = to;
-      await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-      console.log("sharesOwner balance", await accountBalanceMina(zkSharesKey));
-      await fetchMinaAccount({ publicKey: zkNFTKey, tokenId, force: true });
-      const zkNFT = new NFT(zkNFTKey, tokenId);
-      const dataCheck = NFTData.unpack(zkNFT.packedData.get());
-      console.log("owner", owner.toBase58());
-      console.log("ownerCheck", dataCheck.owner.toBase58());
-      console.log("approvalCheck", dataCheck.approved.toBase58());
-
-      assert.strictEqual(dataCheck.owner.equals(owner).toBoolean(), true);
-      assert.strictEqual(
-        dataCheck.approved.equals(PublicKey.empty()).toBoolean(),
-        true
-      );
-    }
-  );
-  it(
-    "should withdraw proceeds from NFT Shares",
-    { skip: !shares },
-    async () => {
-      const users = [whitelistedUsers[3], whitelistedUsers[4]];
-      Memory.info("before NFT Shares Withdraw");
-      for (let i = 0; i < users.length; i++) {
-        const user = users[i];
-        const tokenId = tokenContract.deriveTokenId();
-        await fetchMinaAccount({ publicKey: user, force: true });
-        await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-        await fetchMinaAccount({ publicKey: zkTokenKey, force: true });
-        await fetchMinaAccount({ publicKey: zkTokenKey, tokenId, force: true });
-        await fetchMinaAccount({ publicKey: zkTokenAdminKey, force: true });
-        console.log(
-          `${user.toBase58()} balance`,
-          await accountBalanceMina(user)
-        );
-
-        const tx = await Mina.transaction(
-          {
-            sender: user,
-            fee: 100_000_000,
-            memo: `Withdraw NFT Shares (${i + 1})`.substring(0, 30),
-          },
-          async () => {
-            await sharesOwnerContract.withdraw(UInt64.from(10_000_000_000));
-          }
-        );
-        await tx.prove();
-        assert.strictEqual(
-          (
-            await sendTx({
-              tx: tx.sign([user.key]),
-              description: `NFT Shares Withdraw (${i + 1})`,
-            })
-          )?.status,
-          expectedTxStatus
-        );
-        console.log(
-          `${user.toBase58()} balance`,
-          await accountBalanceMina(user)
-        );
-      }
-      await fetchMinaAccount({ publicKey: zkSharesKey, force: true });
-      console.log("sharesOwner balance", await accountBalanceMina(zkSharesKey));
-    }
-  );
 });

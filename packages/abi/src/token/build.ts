@@ -8,6 +8,7 @@ import {
 } from "@silvana-one/api";
 import { CanonicalBlockchain } from "@silvana-one/api";
 import { fetchMinaAccount } from "../fetch.js";
+import { assertContractState } from "../state.js";
 import {
   FungibleToken,
   AdvancedFungibleToken,
@@ -146,8 +147,12 @@ export async function buildTokenLaunchTransaction(params: {
     "whitelist" in args && args.whitelist
       ? typeof args.whitelist === "string"
         ? Whitelist.fromString(args.whitelist)
-        : (await Whitelist.create({ list: args.whitelist, name: symbol }))
-            .whitelist
+        : (
+            await Whitelist.create({
+              list: args.whitelist,
+              filename: `${symbol}-whitelist.json`,
+            })
+          ).whitelist
       : Whitelist.empty();
 
   const tokenAddress = PublicKey.fromBase58(args.tokenAddress);
@@ -431,8 +436,12 @@ export async function buildTokenTransaction(params: {
     "whitelist" in args && args.whitelist
       ? typeof args.whitelist === "string"
         ? Whitelist.fromString(args.whitelist)
-        : (await Whitelist.create({ list: args.whitelist, name: symbol }))
-            .whitelist
+        : (
+            await Whitelist.create({
+              list: args.whitelist,
+              filename: `${symbol}-whitelist.json`,
+            })
+          ).whitelist
       : Whitelist.empty();
 
   const zkToken = new tokenContract(tokenAddress);
@@ -755,10 +764,15 @@ export async function buildTokenTransaction(params: {
         if (isNewBidOfferAccount) {
           await offerContractDeployment.deploy({
             verificationKey: offerVerificationKey,
-            whitelist: whitelist ?? Whitelist.empty(),
           });
-          offerContract.account.zkappUri.set(`Offer for ${symbol}`);
-          await offerContract.initialize(sender, tokenAddress, amount, price);
+          offerContractDeployment.account.zkappUri.set(`Offer for ${symbol}`);
+          await offerContract.initialize(
+            sender,
+            tokenAddress,
+            amount,
+            price,
+            whitelist
+          );
           await zkToken.approveAccountUpdates([
             offerContractDeployment.self,
             offerContract.self,
@@ -794,19 +808,14 @@ export async function buildTokenTransaction(params: {
         if (bidContractDeployment === undefined)
           throw new Error("Error: Bid address is required");
         if (isNewBidOfferAccount) {
+          // The bid holds MINA and does not need the approval of the token contract
           await bidContractDeployment.deploy({
             verificationKey: bidVerificationKey,
-            whitelist: whitelist ?? Whitelist.empty(),
           });
-          bidContract.account.zkappUri.set(`Bid for ${symbol}`);
-          await bidContract.initialize(tokenAddress, amount, price);
-          await zkToken.approveAccountUpdates([
-            bidContractDeployment.self,
-            bidContract.self,
-          ]);
+          bidContractDeployment.account.zkappUri.set(`Bid for ${symbol}`);
+          await bidContract.initialize(tokenAddress, amount, price, whitelist);
         } else {
           await bidContract.bid(amount, price);
-          await zkToken.approveAccountUpdate(bidContract.self);
         }
         break;
 
@@ -814,8 +823,8 @@ export async function buildTokenTransaction(params: {
         if (amount === undefined) throw new Error("Error: Amount is required");
         if (bidContract === undefined)
           throw new Error("Error: Bid address is required");
+        // sell() calls the token contract to transfer the tokens
         await bidContract.sell(amount);
-        await zkToken.approveAccountUpdate(bidContract.self);
         break;
 
       case "token:bid:withdraw":
@@ -823,7 +832,6 @@ export async function buildTokenTransaction(params: {
         if (bidContract === undefined)
           throw new Error("Error: Bid address is required");
         await bidContract.withdraw(amount);
-        //await zkToken.approveAccountUpdate(bidContract.self);
         break;
 
       case "token:admin:whitelist":
@@ -842,6 +850,8 @@ export async function buildTokenTransaction(params: {
         if (offerContract === undefined)
           throw new Error("Error: Offer address is required");
         await offerContract.updateWhitelist(whitelist);
+        // the offer is an account of the token
+        await zkToken.approveAccountUpdate(offerContract.self);
         break;
 
       default:
@@ -927,6 +937,7 @@ export async function getTokenSymbolAndAdmin(params: {
   if (account.zkapp?.appState === undefined) {
     throw new Error("Token contract state not found");
   }
+  assertContractState("FungibleToken", account.zkapp.appState);
 
   const state = FungibleTokenState.fromFields(
     account.zkapp?.appState.slice(0, FungibleTokenStateSize)
@@ -956,17 +967,26 @@ export async function getTokenSymbolAndAdmin(params: {
     vk.FungibleTokenAdvancedAdmin.data === adminVerificationKey.data
   ) {
     adminType = "advanced";
+    assertContractState(
+      "FungibleTokenAdvancedAdmin",
+      adminContract.zkapp?.appState
+    );
   } else if (
     vk.FungibleTokenAdmin.hash === adminVerificationKey.hash.toJSON() &&
     vk.FungibleTokenAdmin.data === adminVerificationKey.data
   ) {
     adminType = "standard";
+    assertContractState("FungibleTokenAdmin", adminContract.zkapp?.appState);
   } else if (
     vk.FungibleTokenBondingCurveAdmin.hash ===
       adminVerificationKey.hash.toJSON() &&
     vk.FungibleTokenBondingCurveAdmin.data === adminVerificationKey.data
   ) {
     adminType = "bondingCurve";
+    assertContractState(
+      "FungibleTokenBondingCurveAdmin",
+      adminContract.zkapp?.appState
+    );
   } else {
     console.error("Unknown admin verification key", {
       hash: adminVerificationKey.hash.toJSON(),

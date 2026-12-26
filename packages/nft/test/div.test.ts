@@ -1,7 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert";
-import { UInt64 } from "o1js";
+import { Field, UInt64 } from "o1js";
 import { mulDiv } from "../src/index.js";
+import { withForgedWitnesses } from "../../../test/forged-witness.js";
+import { rejects } from "../../../test/local-chain.js";
 
 const NUMBER_OF_ITERATIONS = 10000;
 const max = UInt64.MAXINT().toBigInt();
@@ -43,6 +45,37 @@ describe("Test mulDiv", async () => {
       assert.strictEqual(result.toBigInt(), expectedValue, message);
       assert.strictEqual(remainder.toBigInt(), expectedRemainder, message);
     }
+  });
+
+  it("should reject a false result of a dishonest prover", async () => {
+    // 7 * 10 / 4 = 17, remainder 2
+    const divide = async () =>
+      mulDiv({
+        value: UInt64.from(7),
+        multiplier: UInt64.from(10),
+        denominator: UInt64.from(4),
+      });
+    const notUInt64 = "rangeCheck64: expected field to fit in 64 bits";
+    for (const [result, remainder, reason] of [
+      [16, 6, "expected 6 < 4"],
+      [0, 0, "0 != 70"],
+      [18, 2, "74 != 70"],
+      // the equation is right in the field, but not for integers
+      [18, -2, notUInt64],
+      [Field(70).div(4), 0, notUInt64],
+    ] as const)
+      await rejects(
+        withForgedWitnesses(
+          {
+            denominatorBigInt: () => ({
+              result: Field(result),
+              remainder: Field(remainder),
+            }),
+          },
+          divide
+        ),
+        reason
+      );
   });
 
   it("should reject a division by zero", async () => {

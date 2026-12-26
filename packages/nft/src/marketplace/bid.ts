@@ -14,7 +14,12 @@ import {
   Poseidon,
   Provable,
 } from "o1js";
-import { Whitelist, OffChainList, Storage } from "@silvana-one/storage";
+import {
+  Whitelist,
+  OffChainList,
+  Storage,
+  setRemainingStateToZero,
+} from "@silvana-one/storage";
 import {
   NFTAddress,
   SellEvent,
@@ -53,16 +58,6 @@ export class Bid extends Struct({
   }
 }
 
-export interface NonFungibleTokenBidContractDeployProps
-  extends Exclude<DeployArgs, undefined> {
-  /** The whitelist. */
-  whitelist: Field;
-  /** The offers. */
-  bids: Field;
-  /** The storage. */
-  storage: Storage;
-}
-
 export function BidFactory(params: {
   collectionContract: () => NFTCollectionContractConstructor;
 }) {
@@ -78,13 +73,15 @@ export function BidFactory(params: {
     // In case of concurrency, we can use the tokens to track the points
     @state(UInt64) consumedPoints = State<UInt64>();
 
-    async deploy(args: NonFungibleTokenBidContractDeployProps) {
+    /**
+     * Deploys the contract.
+     * It does not set the state: `initialize()` sets all of it and must be called in the same transaction.
+     */
+    async deploy(args?: DeployArgs) {
       await super.deploy(args);
-      this.whitelist.set(args.whitelist);
-      this.bids.set(args.bids);
-      this.storage.set(args.storage);
       this.account.permissions.set({
         ...Permissions.default(),
+        access: Permissions.proof(),
         send: Permissions.proof(),
         setVerificationKey:
           Permissions.VerificationKey.impossibleDuringCurrentVersion(),
@@ -100,7 +97,25 @@ export function BidFactory(params: {
       bid: BidEvent,
     };
 
-    @method async initialize(amount: UInt64, maxPoints: UInt64) {
+    /**
+     * Sets the state and deposits the first amount.
+     * Can be called only once, in the same transaction as `deploy()`.
+     * The sender becomes the buyer.
+     *
+     * @param amount - The deposit.
+     * @param maxPoints - The maximum number of points that the accepted bids can consume.
+     * @param whitelist - The root of the whitelist of sellers, zero if anyone can sell.
+     * @param bids - The root of the map with the bids.
+     * @param storage - The IPFS hash of the file with the whitelist and the bids.
+     */
+    @method async initialize(
+      amount: UInt64,
+      maxPoints: UInt64,
+      whitelist: Field,
+      bids: Field,
+      storage: Storage
+    ) {
+      // This method sets all the state fields, which makes provedState true
       this.account.provedState.requireEquals(Bool(false));
 
       const buyer = this.sender.getUnconstrained();
@@ -111,7 +126,12 @@ export function BidFactory(params: {
       buyerUpdate.body.useFullCommitment = Bool(true);
 
       this.buyer.set(buyer);
+      this.whitelist.set(whitelist);
+      this.bids.set(bids);
+      this.storage.set(storage);
       this.maxPoints.set(maxPoints);
+      this.consumedPoints.set(UInt64.zero);
+      setRemainingStateToZero(this.self);
       this.emitEvent(
         "deposit",
         new DepositEvent({
@@ -134,7 +154,7 @@ export function BidFactory(params: {
       const buyer = this.buyer.getAndRequireEquals();
       sender.assertEquals(buyer);
       const buyerUpdate = AccountUpdate.createSigned(buyer);
-      buyerUpdate.send({ to: this.address, amount });
+      buyerUpdate.send({ to: this, amount });
       buyerUpdate.body.useFullCommitment = Bool(true);
 
       this.maxPoints.set(maxPoints);

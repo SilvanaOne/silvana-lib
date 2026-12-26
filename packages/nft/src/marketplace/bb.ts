@@ -138,6 +138,7 @@ class BulletinBoard extends SmartContract {
     this.fee.set(args.fee ?? UInt64.from(100_000_000));
     this.account.permissions.set({
       ...Permissions.default(),
+      access: Permissions.proof(),
       send: Permissions.proof(),
       setVerificationKey:
         Permissions.VerificationKey.proofDuringCurrentVersion(),
