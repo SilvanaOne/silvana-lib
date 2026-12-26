@@ -78,6 +78,7 @@ As a standard intended for broad use across several implementations, the precise
 5. **NFT update risks**: The `metadataVerificationKey` encodes logic which may arbitrarily update the `NFT` (up to mutability flags), even when paused. This may fully DoS the `NFT` by setting the version to `UInt32.MAXINT()`, preventing further transfers.
 6. **Rogue NFT updates on hard-forks**: During a Mina hard-fork, the owner of an `NFT`'s private key may upgrade the verification key. If `Collection` `creator`s/`admin`s do not control these keys, it may lead to serious issues (see [Maliciously upgraded NFTs may mint new NFTs](https://www.notion.so/Maliciously-upgraded-NFTs-may-mint-new-NFTs-1b6105edf1db8028888bd6ccc9871f89?pvs=21)). Conversely, if `Collection` `creator`s/`admin`s lose control of these keys, upgrades may be prevented.
 7. **Key loss / malicious action**: As always, centralized roles may offer promising targets for attackers, or be abused by role holders. Depending on the `admin` contract, this could include a full contract upgrade, targeted denial of service to `NFT` holders, or theft of `NFT`s.
+8. **The `creator` can stop transfers**: Every transfer with a fee, and every transfer by signature even without a fee, contains an account update for the `creator`. If the `creator` sets the `access` permission of their own account to `impossible`, these transfers fail, and NFTs in auctions stay there. With `setPermissions` set to `impossible` as well, nobody can undo it, because the standard admin contract does not allow another `creator`. The deposit of a bidder is not affected.
 
 ## Recommendation
 
@@ -91,6 +92,7 @@ Some of these issues should be mitigated by following the following recommendati
 A few of the above issues may be mitigated by concrete action.
 
 1. **NFT update risks**: Consider setting a maximum version increase for updates. Given the current Mina block time of several minutes, this will ensure the version limit is not reached before the next hard fork. This should be inforced in ZkProgram that update metadata, with typical increase of the version by one in the method, so at least one proof calculation is reqired for increasing the version by one, and, in case of merged proofs, more than one proof per each increase of the version by one.
+2. **New owner by proof**: `NFT.update()` takes the approved address from the proof. So a ZkProgram that changes the owner must also return `PublicKey.empty()` as `approved`. Otherwise the address that the old owner approved can take the `NFT` from the new owner.
 
 Finally, some problems are best mitigated through extensive care in the operational security practices taken when operating the specified roles.
 
@@ -134,6 +136,26 @@ This pattern allows users to more easily swap out different implementations of `
 When compiling a class created with the factory pattern, users must call the factory to get a concrete instance of the class, then compile that instance. To ensure that all the usual checks performed when calling another smart contract are in place, this instance must be instantiated with constructors of actual o1js smart contracts.
 
 For example, a malicious compiler could use an overriden o1js smart contract whose constructor sets its `tokenId` to an unconstrained variable, instead of a constant 1. This would create an attack vector which may allow an attacker to maliciously deploy contracts with the `Collection`'s `tokenId`.
+
+### Contracts called by the collection
+
+An NFT names its own owner, approval and update contracts, so their code can come from anybody. The `Collection` and `AdvancedCollection` of this package refuse a called contract that asks for the token rights of the collection (`mayUseToken`).
+
+`CollectionFactory` itself does not check this. If you call it with your own contracts, wrap each of them with `withoutTokenRights()`:
+
+```typescript
+import { CollectionFactory, withoutTokenRights } from "@silvana-one/nft";
+```
+
+See `packages/nft/src/contracts.ts` for the complete call.
+
+### Hard forks
+
+After a hard fork, a contract does not work until its verification key is updated, and only the private key of the contract account can sign this update. Until then, the permissions `proof` and `impossible` accept a signature too, so whoever holds this private key can change the contract and take what it holds.
+
+1. Store the private keys of all contract accounts as carefully as the funds of the contracts. If a key is lost, the contract cannot be used after a hard fork.
+2. Withdraw deposits from offers and bids and settle auctions before a planned hard fork.
+3. Update the verification keys of the collection, its NFTs and its admin contract soon after the hard fork.
 
 ### Best practices of contract factories
 

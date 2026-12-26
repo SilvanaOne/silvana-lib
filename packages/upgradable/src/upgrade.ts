@@ -74,6 +74,8 @@ const VerificationKeyUpgradeAuthorityErrors = {
   WrongVotingStart: "The voting proof should start before the first vote",
   WrongDecision: "The decision has changed during the voting",
   WrongValidators: "The decision is for another list of validators",
+  WrongListNumber:
+    "The decision was made before the last change of the validators list",
   WrongChain: "The decision is for another chain",
   WrongDecisionType: "The decision is for another method",
   WrongContract: "The decision is for another contract",
@@ -116,6 +118,13 @@ class VerificationKeyUpgradeAuthority
    */
   @state(UpgradeDatabaseStatePacked)
   upgradeDatabasePacked = State<UpgradeDatabaseStatePacked>();
+
+  /**
+   * How many times the validators have changed their list. The `message` of a decision must be this number.
+   * Otherwise an old decision would be valid again when the validators return to an earlier list.
+   * @type {State<Field>}
+   */
+  @state(Field) listNumber = State<Field>();
 
   /**
    * The events emitted by the VerificationKeyUpgradeAuthority contract.
@@ -161,6 +170,7 @@ class VerificationKeyUpgradeAuthority
     await this.setValidatorsList(validators, storage);
     this.verificationKeyHash.set(verificationKeyHash);
     this.upgradeDatabasePacked.set(UpgradeDatabaseState.empty().pack());
+    this.listNumber.set(Field(0));
     setRemainingStateToZero(this.self);
   }
 
@@ -286,6 +296,7 @@ class VerificationKeyUpgradeAuthority
       VerificationKeyUpgradeAuthorityErrors.WrongNewValidators
     );
     await this.setValidatorsList(validators, storage);
+    this.listNumber.set(proof.publicInput.decision.message.add(1));
   }
 
   /**
@@ -328,6 +339,10 @@ class VerificationKeyUpgradeAuthority
         this.validators.getAndRequireEquals(),
         VerificationKeyUpgradeAuthorityErrors.WrongValidators
       );
+    decision.message.assertEquals(
+      this.listNumber.getAndRequireEquals(),
+      VerificationKeyUpgradeAuthorityErrors.WrongListNumber
+    );
     decision.chainId.assertEquals(
       decision.validators.chainId,
       VerificationKeyUpgradeAuthorityErrors.WrongChain

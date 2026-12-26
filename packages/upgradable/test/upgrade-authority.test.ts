@@ -120,7 +120,7 @@ describe("Upgrade authority", () => {
     before(deploy);
 
     it("should set the whole state", () => {
-      assertInitialized(address, 7);
+      assertInitialized(address, 8);
       assertPermissions(address, {
         access: "proof",
         setVerificationKey: "impossible",
@@ -416,7 +416,7 @@ describe("Upgrade authority", () => {
       assert.strictEqual(databaseVersion(), 0n);
       await updateDatabase(proof);
       assert.strictEqual(databaseVersion(), 1n);
-      assertInitialized(address, 7);
+      assertInitialized(address, 8);
       await rejects(updateDatabase(proof), errors.AlreadyUpdated);
     });
 
@@ -528,10 +528,11 @@ describe("Upgrade authority", () => {
     it("should change the list", async () => {
       await updateList(newList.state, proof);
       assert.deepStrictEqual(authority.validators.get(), newList.state.hash());
-      assertInitialized(address, 7);
+      assertInitialized(address, 8);
     });
 
     it("should count only the votes of the new validators after that", async () => {
+      assert.deepStrictEqual(authority.listNumber.get(), Field(1));
       const vote = async (
         validatorsList: ValidatorsList,
         state: ValidatorsState,
@@ -539,6 +540,7 @@ describe("Upgrade authority", () => {
       ) => {
         const next = createDecision({
           type: "updateDatabase",
+          listNumber: 1,
           contractAddress: address,
           validators: state,
           upgradeDatabase: await createDatabase([], { version: 1 }),
@@ -564,6 +566,33 @@ describe("Upgrade authority", () => {
         await vote(newList.list, newList.state, [validator1, newValidator])
       );
       assert.strictEqual(databaseVersion(), 1n);
+    });
+
+    it("should not accept an old decision again when the earlier list is back", async () => {
+      const back = createDecision({
+        type: "updateValidatorsList",
+        listNumber: 1,
+        contractAddress: address,
+        validators: newList.state,
+        updateValidatorsList: validatorsState,
+      });
+      const backProof = await runVoting({
+        decision: back,
+        list: newList.list,
+        votes: [validator1, newValidator].map((validator) =>
+          signVote(back, validator, "yes")
+        ),
+      });
+      await updateList(validatorsState, backProof);
+      assert.deepStrictEqual(
+        authority.validators.get(),
+        validatorsState.hash()
+      );
+      await rejects(
+        updateList(newList.state, proof, attacker),
+        errors.WrongListNumber
+      );
+      assert.deepStrictEqual(authority.listNumber.get(), Field(2));
     });
   });
 });

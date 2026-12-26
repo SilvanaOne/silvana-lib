@@ -906,6 +906,7 @@ The **Upgrade Authority Contract** provides a secure mechanism for upgrading the
 - `verificationKeyHash`: The hash of the proof verification key (`Field`).
 - `validators`: The hash representing the current state of the validators list (`Field`).
 - `upgradeDatabasePacked`: Packed state containing the upgrade database information (`UpgradeDatabaseStatePacked`).
+- `listNumber`: How many times the validators list was changed (`Field`).
 
 #### Key Methods
 
@@ -947,6 +948,8 @@ class VerificationKeyUpgradeAuthority extends SmartContract implements UpgradeAu
 - **Validators List Management**: The validators list is stored as a Merkle Tree for efficient verification and can be updated through consensus.
 - **Off-chain Data**: Some data, like the full validators list, is stored off-chain (e.g., in IPFS) with only the root hash stored on-chain to optimize performance.
 - **Security**: The contract ensures that only valid upgrade proposals that have been approved by the required number of validators are executed.
+- **Each decision counts for one validators list**: `message` in `ValidatorsDecision` must be the current `listNumber`. Read it from the contract before the vote. After a change of the validators list, all earlier decisions are refused, also when an earlier list comes back.
+- **Upgrade Database**: For each contract address, all entries of the database must lead to the newest verification key. Anyone can use an entry that is still in the database, so remove or replace the old entries with every update.
 
 #### Usage Example
 

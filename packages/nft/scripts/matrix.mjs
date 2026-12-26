@@ -24,11 +24,13 @@ const SUITES = {
   bb: [],
   "nft-account": [],
   "nft-bid": [],
+  "nft-offer": [],
   "advanced-admin": [],
   "auction-refunds": [],
   "auction-settlement": [],
   "other-contracts": [],
   "other-methods": [],
+  "external-call": [],
 };
 /** These suites do not use a blockchain. */
 const OFFLINE = ["pack", "div", "metadata"];
@@ -36,11 +38,13 @@ const OFFLINE = ["pack", "div", "metadata"];
 const LOCAL = [
   "nft-account",
   "nft-bid",
+  "nft-offer",
   "advanced-admin",
   "auction-refunds",
   "auction-settlement",
   "other-contracts",
   "other-methods",
+  "external-call",
 ];
 
 function stop(message) {

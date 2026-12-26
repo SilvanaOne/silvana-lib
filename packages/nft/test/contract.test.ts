@@ -1576,7 +1576,7 @@ describe(`NFT contracts tests: ${chain} ${useAdvancedAdmin ? "advanced " : ""}${
       }
 
       const decision = new ValidatorsDecision({
-        message: fieldFromString("Set UpgradeAuthority"),
+        message: Field(0), // the validators list has not changed yet
         decisionType: ValidatorDecisionType["updateDatabase"],
         contractAddress: upgradeAuthority,
         chainId:

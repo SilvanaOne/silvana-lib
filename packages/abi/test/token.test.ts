@@ -1,8 +1,19 @@
 // Every token transaction that the builders create, sent to a chain in memory.
 import { before, describe, it } from "node:test";
 import assert from "node:assert";
-import { Field, Mina, PrivateKey, PublicKey, TokenId } from "o1js";
-import { FungibleToken } from "@silvana-one/token";
+import {
+  Bool,
+  Field,
+  Mina,
+  Permissions,
+  PrivateKey,
+  PublicKey,
+  TokenId,
+  UInt32,
+  UInt64,
+} from "o1js";
+import type { TokenTransactionType } from "@silvana-one/api";
+import { BondingCurveParams, FungibleToken } from "@silvana-one/token";
 import {
   buildTokenLaunchTransaction,
   buildTokenTransaction,
@@ -23,6 +34,7 @@ import {
   compileContracts,
   nonceOf,
   units,
+  withChangedAccounts,
   withChangedContract,
   withExtraState,
   type OmitEach,
@@ -102,8 +114,10 @@ async function launch(
 }
 type Token = Awaited<ReturnType<typeof launch>>;
 
-const readToken = (tokenAddress: PublicKey) =>
-  getTokenSymbolAndAdmin({ txType: "token:transfer", tokenAddress, chain });
+const readToken = (
+  tokenAddress: PublicKey,
+  txType: TokenTransactionType = "token:transfer"
+) => getTokenSymbolAndAdmin({ txType, tokenAddress, chain });
 
 const uriOf = (address: PublicKey, tokenId?: Field) =>
   Mina.getAccount(address, tokenId).zkapp?.zkappUri;
@@ -180,6 +194,7 @@ describe("Token with the standard admin", () => {
       txType: "token:offer:buy",
       offerAddress,
       amount: units(50),
+      price: units(2),
     });
     assert.strictEqual(balanceOf(bob, tokenId), tokens + units(50));
     assert.strictEqual(balanceOf(alice), mina + units(100));
@@ -194,6 +209,7 @@ describe("Token with the standard admin", () => {
         txType: "token:offer:buy",
         offerAddress,
         amount: units(1),
+        price: units(2),
       });
     await rejects(buy(), "Cannot buy more than whitelisted amount");
     await execute(alice, {
@@ -232,6 +248,7 @@ describe("Token with the standard admin", () => {
       txType: "token:bid:sell",
       bidAddress,
       amount: units(50),
+      price: units(2),
     });
     assert.strictEqual(balanceOf(alice, tokenId), tokens + units(50));
     assert.strictEqual(balanceOf(bid), units(140));
@@ -246,6 +263,7 @@ describe("Token with the standard admin", () => {
         txType: "token:bid:sell",
         bidAddress,
         amount: units(1),
+        price: units(2),
       });
     await rejects(sell(), "Cannot sell more than whitelisted amount");
     await execute(alice, {
@@ -270,9 +288,27 @@ describe("Token with the standard admin", () => {
       [offerKey]
     );
     const buy = (sender: Mina.TestPublicKey) =>
-      execute(sender, { txType: "token:offer:buy", offerAddress, amount });
+      execute(sender, {
+        txType: "token:offer:buy",
+        offerAddress,
+        amount,
+        price,
+      });
     await rejects(buy(bob), "Cannot buy more than whitelisted amount");
     await buy(creator);
+
+    // the builder would ignore the whitelist, because the offer exists
+    const alreadyExists = "The offer or bid exists already";
+    await rejects(
+      execute(alice, {
+        txType: "token:offer:create",
+        offerAddress,
+        amount,
+        price,
+        whitelist,
+      }),
+      alreadyExists
+    );
 
     const bidKey = PrivateKey.random();
     const bidAddress = bidKey.toPublicKey().toBase58();
@@ -282,10 +318,117 @@ describe("Token with the standard admin", () => {
       [bidKey]
     );
     const sell = (sender: Mina.TestPublicKey) =>
-      execute(sender, { txType: "token:bid:sell", bidAddress, amount });
+      execute(sender, {
+        txType: "token:bid:sell",
+        bidAddress,
+        amount,
+        price,
+      });
     await rejects(sell(bob), "Cannot sell more than whitelisted amount");
     await sell(creator);
+    await rejects(
+      execute(alice, {
+        txType: "token:bid:create",
+        bidAddress,
+        amount,
+        price,
+        whitelist,
+      }),
+      alreadyExists
+    );
   });
+
+  it("should be traded only for the price that the user accepts", async () => {
+    // the owner of an empty offer or bid can change its price at any time
+    const { execute } = token;
+    const amount = units(1);
+    const offerKey = PrivateKey.random();
+    const offerAddress = offerKey.toPublicKey().toBase58();
+    const offer = (price: number, signers: PrivateKey[] = []) =>
+      execute(
+        alice,
+        { txType: "token:offer:create", offerAddress, amount, price },
+        signers
+      );
+    await offer(units(1), [offerKey]);
+    await execute(alice, {
+      txType: "token:offer:withdraw",
+      offerAddress,
+      amount,
+    });
+    await offer(units(3));
+    const buy = (price?: number) =>
+      execute(bob, {
+        txType: "token:offer:buy",
+        offerAddress,
+        amount,
+        price: price!,
+      });
+    await rejects(buy(units(1)), "The price of the offer has changed");
+    await rejects(buy(undefined), "Price is required");
+    await buy(units(3));
+
+    const bidKey = PrivateKey.random();
+    const bidAddress = bidKey.toPublicKey().toBase58();
+    const bid = (price: number, signers: PrivateKey[] = []) =>
+      execute(
+        alice,
+        { txType: "token:bid:create", bidAddress, amount, price },
+        signers
+      );
+    await bid(units(3), [bidKey]);
+    await execute(alice, {
+      txType: "token:bid:withdraw",
+      bidAddress,
+      amount: units(3),
+    });
+    await bid(units(1));
+    const sell = (price: number) =>
+      execute(bob, { txType: "token:bid:sell", bidAddress, amount, price });
+    await rejects(sell(units(3)), "The price of the bid has changed");
+    await sell(units(1));
+  });
+
+  it("should not be sold to a bid for another token", async () => {
+    const other = await launch({ adminContract: "standard" });
+    const amount = units(1);
+    const price = units(2);
+    const bidKey = PrivateKey.random();
+    const bidAddress = bidKey.toPublicKey().toBase58();
+    await other.execute(
+      alice,
+      { txType: "token:bid:create", bidAddress, amount, price },
+      [bidKey]
+    );
+    // the bid would take the other tokens of the seller
+    await rejects(
+      token.execute(bob, {
+        txType: "token:bid:sell",
+        bidAddress,
+        amount,
+        price,
+      }),
+      "The bid is for another token"
+    );
+    await rejects(
+      token.execute(alice, {
+        txType: "token:bid:create",
+        bidAddress,
+        amount,
+        price,
+      }),
+      "The bid is for another token"
+    );
+  });
+
+  it("should not build an airdrop as one transaction", () =>
+    rejects(
+      token.execute(alice, {
+        txType: "token:airdrop",
+        recipients: [{ address: bob.toBase58(), amount: units(1) }],
+      }),
+      "Build one token:transfer for each recipient"
+    ));
 
   it("should be described by getContractInfo()", async () => {
     const info = await getContractInfo({ address: token.address, chain });
@@ -437,6 +580,253 @@ describe("Token without decimals", () => {
 });
 
 describe("Token with a bonding curve", () => {
+  it("should be used only if its deployer cannot take the reserve", async () => {
+    const { address, adminAddress, execute } = await launch({
+      adminContract: "bondingCurve",
+    });
+    const mint = (amount: number, price: number) =>
+      execute(creator, {
+        txType: "token:mint",
+        to: creator.toBase58(),
+        amount,
+        price,
+      });
+    await mint(units(100_000), 10_000);
+    const { adminType } = await readToken(address, "token:mint");
+    assert.strictEqual(adminType, "bondingCurve");
+
+    type Change = Parameters<typeof withChangedContract>[2];
+    type Account = Parameters<Change>[1];
+    const params = (changed: {
+      startPrice?: UInt64;
+      curveK?: UInt64;
+      fee?: UInt32;
+      mintingIsAllowed?: Bool;
+    }) =>
+      new BondingCurveParams({
+        startPrice: UInt64.from(10_000),
+        curveK: UInt64.from(10_000),
+        fee: UInt32.from(1000),
+        mintingIsAllowed: Bool(true),
+        ...changed,
+      }).pack();
+    const wrongState = "The bonding curve has a wrong state";
+    const permissionChanges: Change[] = [
+      ...(["access", "editState", "setPermissions"] as const).map(
+        (name): Change =>
+          (_, { permissions }) => {
+            permissions[name] = Permissions.proofOrSignature();
+          }
+      ),
+      (_, { permissions }) => {
+        permissions.setVerificationKey =
+          Permissions.VerificationKey.signature();
+      },
+    ];
+    const cases: [string, Change][] = [
+      ...permissionChanges.map((change): [string, Change] => [
+        "The bonding curve has wrong permissions",
+        change,
+      ]),
+      // anybody could change the code with a method that is not protected
+      [
+        "The bonding curve has wrong permissions",
+        (_, { permissions }) => {
+          permissions.setVerificationKey =
+            Permissions.VerificationKey.proofDuringCurrentVersion();
+        },
+      ],
+      // nobody could redeem
+      ...[Permissions.impossible(), Permissions.signature()].map(
+        (send): [string, Change] => [
+          "The bonding curve has wrong permissions",
+          (_, { permissions }) => {
+            permissions.send = send;
+          },
+        ]
+      ),
+      // nobody could redeem before the first mint
+      [
+        "The bonding curve is not open",
+        ({ appState }) => {
+          appState[6] = params({ mintingIsAllowed: Bool(false) });
+        },
+      ],
+      ...(["startPrice", "curveK"] as const).map((name): [string, Change] => [
+        "The bonding curve has a wrong price",
+        ({ appState }) => {
+          appState[6] = params({ [name]: UInt64.zero });
+        },
+      ]),
+      [
+        "A part of the bonding curve is locked",
+        (_, { timing }) => {
+          timing.isTimed = Bool(true);
+        },
+      ],
+      [
+        "The bonding curve belongs to another token",
+        ({ appState }) => {
+          appState[2] = alice.x;
+        },
+      ],
+      [
+        wrongState,
+        (zkapp) => {
+          zkapp.provedState = Bool(false);
+        },
+      ],
+      [
+        wrongState,
+        ({ appState }) => {
+          appState[7] = Field(1); // insideMint: somebody could mint once without a payment
+        },
+      ],
+      [
+        "The fee of the bonding curve is above 10%",
+        ({ appState }) => {
+          appState[6] = params({ fee: UInt32.from(10_001) });
+        },
+      ],
+      [
+        "Some tokens of the bonding curve were not paid",
+        ({ appState }) => {
+          appState[6] = params({ startPrice: UInt64.from(20_000) });
+        },
+      ],
+    ];
+    for (const [reason, change] of cases)
+      await rejects(
+        withChangedContract(localChain, adminAddress, change, () =>
+          readToken(address, "token:mint")
+        ),
+        reason
+      );
+    // with these changes of the two accounts that count the supply, nobody could redeem
+    const supplyChanges: [string, (account: Account) => void][] = [
+      [
+        "A part of the bonding curve is locked",
+        ({ timing }) => {
+          timing.isTimed = Bool(true);
+        },
+      ],
+      [
+        "The supply of the bonding curve has wrong permissions",
+        ({ permissions }) => {
+          permissions.send = Permissions.impossible();
+        },
+      ],
+      [
+        "The supply of the bonding curve has wrong permissions",
+        ({ permissions }) => {
+          permissions.setPermissions = Permissions.signature();
+        },
+      ],
+    ];
+    for (const contract of [adminAddress, address])
+      for (const [reason, change] of supplyChanges)
+        await rejects(
+          withChangedAccounts(
+            localChain,
+            contract,
+            (account) => {
+              if (!account.tokenId.equals(TokenId.default).toBoolean())
+                change(account);
+            },
+            () => readToken(address, "token:mint")
+          ),
+          reason
+        );
+    // the deployer could give the token another admin contract
+    for (const change of permissionChanges)
+      for (const txType of [
+        "token:mint",
+        "token:offer:buy",
+        "token:bid:create",
+      ] as const)
+        await rejects(
+          withChangedContract(localChain, address, change, () =>
+            readToken(address, txType)
+          ),
+          "The token contract has wrong permissions"
+        );
+    // but the holders can still leave
+    await withChangedContract(localChain, address, permissionChanges[0], () =>
+      execute(creator, {
+        txType: "token:redeem",
+        amount: units(50_000),
+        price: 1,
+      })
+    );
+  });
+
+  it("should be built again by the prover, when the curve has changed", async () => {
+    const { address, execute } = await launch({
+      adminContract: "bondingCurve",
+    });
+    const mint = (to: Mina.TestPublicKey, amount: number, price: number) =>
+      execute(to, { txType: "token:mint", to: to.toBase58(), amount, price });
+    await mint(creator, units(1_000_000), 10_000);
+    const base = { tokenAddress: address.toBase58(), amount: units(100_000) };
+    for (const [sender, args] of [
+      [bob, { txType: "token:mint", to: bob.toBase58(), price: 200_000 }],
+      [creator, { txType: "token:redeem", price: 1, slippage: 300 }],
+    ] as const) {
+      const build = (args: TokenArgs) => buildTokenTransaction({ chain, args });
+      const { tx, request } = await build({
+        ...base,
+        ...args,
+        sender: sender.toBase58(),
+        nonce: nonceOf(sender),
+      } as TokenArgs);
+      await mint(alice, units(10_000), 150_000);
+      const rebuilt = await build(
+        JSON.parse(JSON.stringify(request)) as TokenArgs
+      );
+      const preconditionsOf = ({ transaction }: typeof tx) =>
+        transaction.accountUpdates.map(({ body }) =>
+          JSON.stringify([
+            body.preconditions.account.balance,
+            body.balanceChange,
+          ])
+        );
+      assert.deepStrictEqual(preconditionsOf(rebuilt.tx), preconditionsOf(tx));
+      const limit = sender === bob ? "minSupply" : "minReserve";
+      for (const value of ["", "-1", "0x10"])
+        await rejects(
+          build({ ...request, [limit]: value } as TokenArgs),
+          "The limit of the bonding curve is not a number"
+        );
+      await submit(rebuilt.tx, [sender.key]);
+    }
+  });
+
+  it("should not be sold for less than the reserve per token", async () => {
+    const { execute } = await launch({ adminContract: "bondingCurve" });
+    const mint = (to: Mina.TestPublicKey, amount: number, price: number) =>
+      execute(to, { txType: "token:mint", to: to.toBase58(), amount, price });
+    await mint(creator, units(1_000_000), 10_000);
+    await mint(bob, units(1_000_000), 110_000);
+    await execute(creator, {
+      txType: "token:redeem",
+      amount: units(1_000_000),
+      price: 10_000,
+      slippage: 0,
+    });
+    await execute(bob, {
+      txType: "token:redeem",
+      amount: units(900_000),
+      price: 10_000,
+      slippage: 0,
+    });
+    // 6 MINA for the last 100,000 tokens, and the price of the curve is 0.00002 MINA
+    await rejects(
+      mint(alice, units(1_000), 20_000),
+      "The reserve per token of the bonding curve is 60001. The price must be higher, for example 60602"
+    );
+    await mint(alice, units(1_000), 60_001);
+  });
+
   it("should be minted and redeemed", async () => {
     const { address, execute, tokenId, adminAddress } = await launch({
       adminContract: "bondingCurve",
@@ -460,6 +850,18 @@ describe("Token with a bonding curve", () => {
     // With a slippage of 5%, the seller gets a share of 95% of the reserve, and the supply counts as 105%:
     // 2.85 MINA * 50,000 / 210,000
     assert.strictEqual(balanceOf(adminAddress), units(3) - 678_571_428);
+    // by default the slippage is 0.5%, and the developer gets a fee for every transaction
+    const [reserve, supply] = [units(3) - 678_571_428, 150_000];
+    const fees = balanceOf(developer);
+    await execute(bob, {
+      txType: "token:redeem",
+      amount: units(50_000),
+      price: 10_000,
+    });
+    const payment = (reserve * 0.995 * 50_000) / (supply * 1.005);
+    const difference = balanceOf(adminAddress) - (reserve - payment);
+    assert(Math.abs(difference) <= 1, `difference ${difference}`);
+    assert.strictEqual(balanceOf(developer), fees + units(0.2));
     await rejects(
       withExtraState(localChain, adminAddress, () => readToken(address)),
       "FungibleTokenBondingCurveAdmin is not zero"

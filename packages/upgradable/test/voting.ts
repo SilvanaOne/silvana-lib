@@ -65,6 +65,8 @@ export async function createDatabase(
 
 export function createDecision(params: {
   type: keyof typeof ValidatorDecisionType;
+  /** How many times the validators have changed their list. */
+  listNumber?: number;
   contractAddress: PublicKey;
   validators: ValidatorsState;
   upgradeDatabase?: UpgradeDatabaseState;
@@ -73,7 +75,7 @@ export function createDecision(params: {
   chainId?: Field;
 }): ValidatorsDecision {
   return new ValidatorsDecision({
-    message: Field(params.type.length),
+    message: Field(params.listNumber ?? 0),
     decisionType: ValidatorDecisionType[params.type],
     contractAddress: params.contractAddress,
     chainId: params.chainId ?? ChainId["mina:devnet"],

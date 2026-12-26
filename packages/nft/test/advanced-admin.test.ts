@@ -80,6 +80,33 @@ describe("Advanced NFT admin", () => {
     });
   });
 
+  it("should reject a deployment that would block it for ever", async () => {
+    const key = PrivateKey.random();
+    const deploy = (canPause: boolean) =>
+      send(creator, [key], async () => {
+        payForNewAccounts(creator);
+        await new NFTAdvancedAdmin(key.toPublicKey()).deploy({
+          admin: creator,
+          upgradeAuthority: PublicKey.empty(),
+          whitelist: Whitelist.empty(),
+          uri: "https://example.com/admin",
+          adminData: AdminData.new({ isPaused: true, canPause }),
+        });
+      });
+    await rejects(deploy(false), "Cannot deploy paused contract");
+    await deploy(true);
+  });
+
+  it("should not be given to the empty address", async () => {
+    const admin = new NFTAdvancedAdmin(created.adminKey.toPublicKey());
+    await rejects(
+      send(creator, [], async () => {
+        await admin.transferOwnership(PublicKey.empty());
+      }),
+      "The new admin address is empty"
+    );
+  });
+
   it("should let only the creator mint", async () => {
     await created.mint({ owner: listed });
     await rejects(mint(stranger, stranger), "Address not whitelisted");

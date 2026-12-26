@@ -33,6 +33,10 @@ import { mulDiv } from "../util/index.js";
 
 const MAX_SALE_FEE = 100000;
 const MIN_STEP = 10; // 1% to previous bid
+/** Bids are open only during these slots before the end. About two months, with slots of 90 seconds. */
+const MAX_BIDDING_PERIOD = 60_000;
+/** About three weeks, with slots of 90 seconds. */
+const MAX_WITHDRAW_PERIOD = 20_000;
 const REFUNDS_TREE_HEIGHT = 20; // up to 524,288 deferred refunds
 const EMPTY_REFUNDS_ROOT = new MerkleTree(REFUNDS_TREE_HEIGHT).getRoot();
 const REFUND_IS_PAID = Field(1);
@@ -275,6 +279,10 @@ export class AuctionRefunds {
    * Fetch the account and the events of the auction before.
    * It does not look at the verification key and the permissions of the account. It shows terms with which nobody
    * can bid, but not bad ones: compare the prices, the fees and the times with what you expect.
+   * If the end is still more than 60,000 slots away, the terms are right, but the auction does not take bids yet.
+   * It does not look at the collection either. If its royalty or its transfer fee is above the sale fee, nobody can
+   * settle the auction, and the deposit returns only after the withdraw period. The creator of the collection can
+   * raise both during the auction.
    */
   assertCovered(auction: {
     address: PublicKey;
@@ -395,6 +403,11 @@ export class AuctionRefunds {
  *
  * Before a bid, check the auction with `AuctionRefunds.assertCovered()`.
  *
+ * - Do not use the auction in a collection whose admin contract rejects some buyers, for example `NFTAdvancedAdmin`
+ *   with a whitelist. The auction accepts their bids, and then nobody can settle it.
+ * - Settle the auction and pay everybody before a planned hard fork. After it nobody can use the contract until the
+ *   holder of its private key sets a new verification key, and this person can set any code.
+ *
  * @param params - The constructor of the Collection contract.
  * @returns The Auction class implementing NFTApprovalBase.
  */
@@ -509,6 +522,11 @@ export function AuctionFactory(params: {
         UInt32.one,
         "Withdraw period is too short"
       );
+      // The seller can stop the sale until the end, so the deposit must not be locked for too long
+      auction.withdrawPeriod.assertLessThanOrEqual(
+        UInt32.from(MAX_WITHDRAW_PERIOD),
+        "Withdraw period is too long"
+      );
     }
 
     /**
@@ -548,8 +566,14 @@ export function AuctionFactory(params: {
         ),
         "Bid should be greater than the existing bid plus the minimum step"
       );
+      // A deposit returns only after the end, so nobody can bid long before it
+      const firstSlot = Provable.if(
+        auction.auctionEndTime.greaterThan(UInt32.from(MAX_BIDDING_PERIOD)),
+        auction.auctionEndTime.value.sub(MAX_BIDDING_PERIOD),
+        Field(0)
+      );
       this.network.globalSlotSinceGenesis.requireBetween(
-        UInt32.from(0),
+        UInt32.Unsafe.fromField(firstSlot),
         auction.auctionEndTime
       );
       const previous = new AuctionRefund({
@@ -575,7 +599,8 @@ export function AuctionFactory(params: {
      * Anyone can call this method, paying the bid amount for the bidder.
      *
      * It fails if the account of the previous bidder cannot receive the deposit.
-     * In this case use `bidWithDeferredRefund()`.
+     * In this case use `bidWithDeferredRefund()`. If this account does not exist,
+     * the sender can also pay for it with `AccountUpdate.fundNewAccount()`.
      */
     @method.returns(Auction)
     async bid(price: UInt64, bidder: PublicKey): Promise<Auction> {

@@ -31,20 +31,36 @@ export async function compileContracts(...names: string[]): Promise<void> {
 }
 
 type LocalChain = Awaited<ReturnType<typeof Mina.LocalBlockchain>>;
-type Zkapp = NonNullable<ReturnType<typeof Mina.getAccount>["zkapp"]>;
+type Account = ReturnType<typeof Mina.getAccount>;
+type Zkapp = NonNullable<Account["zkapp"]>;
 
 /** Runs the body while the contract looks changed. */
-export async function withChangedContract<T>(
+export const withChangedContract = <T>(
   chain: LocalChain,
   address: PublicKey,
-  change: (zkapp: Zkapp) => void,
+  change: (zkapp: Zkapp, account: Account) => void,
+  body: () => Promise<T>
+): Promise<T> =>
+  withChangedAccounts(
+    chain,
+    address,
+    (account) => {
+      if (account.zkapp) change(account.zkapp, account);
+    },
+    body
+  );
+
+/** Runs the body while the accounts of this address look changed, also its token accounts. */
+export async function withChangedAccounts<T>(
+  chain: LocalChain,
+  address: PublicKey,
+  change: (account: Account) => void,
   body: () => Promise<T>
 ): Promise<T> {
   const { getAccount } = chain;
   chain.getAccount = (publicKey, tokenId) => {
     const account = getAccount(publicKey, tokenId);
-    if (account.zkapp && publicKey.equals(address).toBoolean())
-      change(account.zkapp);
+    if (publicKey.equals(address).toBoolean()) change(account);
     return account;
   };
   try {

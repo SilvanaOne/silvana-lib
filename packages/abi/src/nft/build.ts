@@ -9,6 +9,7 @@ import {
 import { CanonicalBlockchain } from "@silvana-one/api";
 import { ACCOUNT_CREATION_FEE } from "../fee.js";
 import { fetchMinaAccount } from "../fetch.js";
+import { assertContractPermissions } from "../permissions.js";
 import { assertContractState } from "../state.js";
 import {
   Collection,
@@ -162,6 +163,12 @@ export async function buildNftCollectionLaunchTransaction(params: {
     throw new Error("Sender does not have account");
   }
 
+  // The collection sends the transfer fees to the creator, and nobody pays for a new account then
+  const creator = args.creator ? PublicKey.fromBase58(args.creator) : sender;
+  await fetchMinaAccount({ publicKey: creator, force: true });
+  if (!Mina.hasAccount(creator))
+    throw new Error("Creator does not have account");
+
   const whitelist =
     "whitelist" in args && args.whitelist
       ? typeof args.whitelist === "string"
@@ -176,7 +183,6 @@ export async function buildNftCollectionLaunchTransaction(params: {
 
   const collectionAddress = PublicKey.fromBase58(args.collectionAddress);
   const adminContractAddress = PublicKey.fromBase58(args.adminContractAddress);
-  const creator = args.creator ? PublicKey.fromBase58(args.creator) : sender;
   const zkCollection = new collectionContract(collectionAddress);
   const zkAdmin = new adminContract(adminContractAddress);
   const metadataVerificationKeyHash = masterNFT.metadataVerificationKeyHash
@@ -462,6 +468,8 @@ export async function buildNftTransaction(params: {
         args.nftTransferParams.price &&
         typeof args.nftTransferParams.price === "number"
       ? UInt64.from(Math.round(args.nftTransferParams.price * 1_000_000_000))
+      : "nftBuyParams" in args && typeof args.nftBuyParams?.price === "number"
+      ? UInt64.from(Math.round(args.nftBuyParams.price * 1_000_000_000))
       : undefined;
 
   if (price === undefined && txType === "nft:sell")
@@ -790,6 +798,34 @@ export async function buildNftTransaction(params: {
 
   const accountCreationFee = txType === "nft:sell" ? ACCOUNT_CREATION_FEE : 0n;
   const zkOffer = offerAddress ? new Offer(offerAddress) : undefined;
+  const isApprovalRequired = CollectionData.unpack(
+    zkCollection.packedData.get()
+  ).requireTransferApproval.toBoolean();
+
+  if (txType === "nft:buy") {
+    if (!offerAddress || !zkOffer)
+      throw new Error("Offer address is required for nft:buy");
+    // The owner of the NFT chooses the offer and can replace it at any time
+    const { zkapp } = Mina.getAccount(offerAddress);
+    if (
+      zkapp?.verificationKey?.hash.toJSON() !==
+      vk.NonFungibleTokenOfferContract.hash
+    )
+      throw new Error("Unknown verification key of the offer");
+    assertContractState("NonFungibleTokenOfferContract", zkapp.appState);
+    if (
+      !zkOffer.collection.get().equals(collectionAddress).toBoolean() ||
+      !zkOffer.nft.get().equals(nftAddress).toBoolean()
+    )
+      throw new Error("The offer is for another NFT");
+    if (price === undefined) throw new Error("Price is required for nft:buy");
+    if (zkOffer.price.get().greaterThan(price).toBoolean())
+      throw new Error(
+        `The price of the offer has changed to ${
+          Number(zkOffer.price.get().toBigInt()) / 1_000_000_000
+        } MINA`
+      );
+  }
 
   const tx = await Mina.transaction({ sender, fee, memo, nonce }, async () => {
     if (txType !== "nft:buy") {
@@ -864,7 +900,8 @@ export async function buildNftTransaction(params: {
         if (zkOffer === undefined)
           throw new Error("Offer contract is required for nft:buy");
         if (!buyer) throw new Error("Buyer is required for nft:buy");
-        await zkOffer.buy(buyer);
+        if (isApprovalRequired) await zkOffer.approvedBuy(buyer);
+        else await zkOffer.buy(buyer);
         break;
 
       default:
@@ -1146,6 +1183,8 @@ export async function getNftSymbolAndAdmin(params: {
     if (!verificationKey) {
       throw new Error("NFT contract verification key not found");
     }
+    if (verificationKey.hash.toJSON() !== vk.NFT.hash)
+      throw new Error("Unknown verification key of the NFT");
     if (!verificationKeyHashes.includes(verificationKey.hash.toJSON())) {
       verificationKeyHashes.push(verificationKey.hash.toJSON());
     }
@@ -1153,6 +1192,9 @@ export async function getNftSymbolAndAdmin(params: {
       throw new Error("NFT contract state not found");
     }
     assertContractState("NFT", nftAccount.zkapp.appState);
+    // Otherwise the seller could take the NFT back with a signature. The buyer must still trust the admin
+    // of the collection, who can approve new code for the collection and its NFTs
+    if (txType === "nft:buy") assertContractPermissions("NFT", nftAccount);
     const nft = new NFT(nftAddress, tokenId);
     nftName = fieldToString(nft.name.get());
     storage = nft.storage.get().toString();
@@ -1166,6 +1208,12 @@ export async function getNftSymbolAndAdmin(params: {
   if (!verificationKey) {
     throw new Error("Collection contract verification key not found");
   }
+  if (
+    ![vk.Collection.hash, vk.AdvancedCollection.hash].includes(
+      verificationKey.hash.toJSON()
+    )
+  )
+    throw new Error("Unknown verification key of the collection");
   if (!verificationKeyHashes.includes(verificationKey.hash.toJSON())) {
     verificationKeyHashes.push(verificationKey.hash.toJSON());
   }
@@ -1173,6 +1221,7 @@ export async function getNftSymbolAndAdmin(params: {
     throw new Error("Collection contract state not found");
   }
   assertContractState("Collection", account.zkapp.appState);
+  if (txType === "nft:buy") assertContractPermissions("collection", account);
 
   const collection = new Collection(collectionAddress);
   const symbol = account.tokenSymbol;

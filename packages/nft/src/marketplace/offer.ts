@@ -17,6 +17,7 @@ import {
   NFTApprovalBase,
   NFTCollectionBase,
   NFTTransactionContext,
+  TransferByProofParams,
   TransferExtendedParams,
   TransferEvent,
 } from "../interfaces/index.js";
@@ -86,6 +87,20 @@ export function OfferFactory(params: {
     }
 
     @method async buy(buyer: PublicKey) {
+      const { collection, transferParams } = this._buy(buyer);
+      await collection.transferByProof(transferParams);
+    }
+
+    /** The same as `buy()`, for a collection that requires the approval of every transfer. */
+    @method async approvedBuy(buyer: PublicKey) {
+      const { collection, transferParams } = this._buy(buyer);
+      await collection.adminApprovedTransferByProof(transferParams);
+    }
+
+    _buy(buyer: PublicKey): {
+      collection: NFTCollectionBase;
+      transferParams: TransferByProofParams;
+    } {
       const insideBuy = this.insideBuy.getAndRequireEquals();
       insideBuy.assertFalse("Already inside buy method");
       this.insideBuy.set(Bool(true));
@@ -93,7 +108,7 @@ export function OfferFactory(params: {
       const nftAddress = this.nft.getAndRequireEquals();
       const price = this.price.getAndRequireEquals();
       const collection = this.getCollectionContract(collectionAddress);
-      await collection.transferByProof({
+      const transferParams = new TransferByProofParams({
         address: nftAddress,
         from: this.address,
         to: buyer,
@@ -102,6 +117,7 @@ export function OfferFactory(params: {
           custom: [Field(0), Field(0), Field(0)],
         }),
       });
+      return { collection, transferParams };
     }
 
     // @method async sellWithApproval(nftAddress: NFTAddress, price: UInt64) {

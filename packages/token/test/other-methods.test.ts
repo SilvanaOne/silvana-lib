@@ -19,6 +19,7 @@ import {
   FungibleTokenAdmin,
   FungibleTokenAdvancedAdmin,
   FungibleTokenBondingCurveAdmin,
+  FungibleTokenErrors,
 } from "../src/index.js";
 import {
   compile,
@@ -36,6 +37,7 @@ const [owner, stranger] = accounts;
 const variants = [
   {
     name: "standard admin",
+    ownerControlsToken: true,
     Admin: FungibleTokenAdmin,
     Token: FungibleToken,
     canUpgradeAdmin: false,
@@ -45,6 +47,7 @@ const variants = [
   },
   {
     name: "advanced admin",
+    ownerControlsToken: true,
     Admin: FungibleTokenAdvancedAdmin,
     Token: AdvancedFungibleToken,
     canUpgradeAdmin: true,
@@ -61,6 +64,7 @@ const variants = [
   },
   {
     name: "bonding curve admin",
+    ownerControlsToken: false, // the holders of the tokens have to be sure that they can redeem them
     Admin: FungibleTokenBondingCurveAdmin,
     Token: BondingCurveFungibleToken,
     canUpgradeAdmin: false,
@@ -86,6 +90,11 @@ const variants = [
 for (const variant of variants)
   describe(`Fungible token with the ${variant.name}`, () => {
     const { Admin, Token, canUpgradeAdmin, newAccounts, deployAdmin } = variant;
+    /** Passes if the owner may do it, or if the contract refuses it for this reason. */
+    const byOwner = async (attempt: Promise<void>, reason: string) => {
+      if (variant.ownerControlsToken) await attempt;
+      else await rejects(attempt, reason);
+    };
     const key = PrivateKey.random();
     const adminKey = PrivateKey.random();
     const token = new Token(key.toPublicKey());
@@ -118,16 +127,27 @@ for (const variant of variants)
     });
 
     it("should pause and resume", async () => {
-      await send(owner, [], () => token.pause());
-      assert.strictEqual(token.paused.get().toBoolean(), true);
+      await byOwner(
+        send(owner, [], () => token.pause()),
+        FungibleTokenErrors.noPermissionToPause
+      );
+      assert.strictEqual(
+        token.paused.get().toBoolean(),
+        variant.ownerControlsToken
+      );
       await send(owner, [], () => token.resume());
       assert.strictEqual(token.paused.get().toBoolean(), false);
     });
 
     it("should set the verification key of the token", () =>
-      send(owner, [], () => token.updateVerificationKey(tokenVk)));
+      byOwner(
+        send(owner, [], () => token.updateVerificationKey(tokenVk)),
+        FungibleTokenErrors.noPermissionToChangeAdmin
+      ));
 
     it("should set the verification key of the admin contract, if it is allowed", async () => {
+      // the bonding curve has no method for it
+      if (!("updateVerificationKey" in admin)) return;
       const update = send(owner, [], () =>
         admin.updateVerificationKey(adminVk)
       );
@@ -140,7 +160,11 @@ for (const variant of variants)
     });
 
     it("should change the admin contract", async () => {
-      await send(owner, [], () => token.setAdmin(stranger));
-      assert.strictEqual(token.admin.get().toBase58(), stranger.toBase58());
+      await byOwner(
+        send(owner, [], () => token.setAdmin(stranger)),
+        FungibleTokenErrors.noPermissionToChangeAdmin
+      );
+      const expected = variant.ownerControlsToken ? stranger : admin.address;
+      assert.strictEqual(token.admin.get().toBase58(), expected.toBase58());
     });
   });

@@ -83,6 +83,7 @@ export class BondingCurveParams extends Struct({
   }
 }
 
+/** The event contains the fee also if it stayed in the reserve, see `payFee()`. */
 export class BondingMintEvent extends Struct({
   to: PublicKey,
   amount: UInt64,
@@ -91,6 +92,7 @@ export class BondingMintEvent extends Struct({
   fee: UInt64,
 }) {}
 
+/** The event contains the fee also if it stayed in the reserve, see `payFee()`. */
 export class BondingRedeemEvent extends Struct({
   seller: PublicKey,
   amount: UInt64,
@@ -161,6 +163,10 @@ export class FungibleTokenBondingCurveAdmin
       launchFee,
       numberOfNewAccounts,
     } = props;
+    // With other values mint() could take MINA that redeem() never pays back
+    startPrice.assertGreaterThan(UInt64.zero, "The start price is zero");
+    curveK.assertGreaterThan(UInt64.zero, "The slope of the curve is zero");
+    fee.assertLessThanOrEqual(UInt32.from(10_000), "The fee is above 10%");
     // This method sets all the state fields, which makes provedState true
     this.account.provedState.requireEquals(Bool(false));
     this.token.set(tokenAddress);
@@ -206,7 +212,20 @@ export class FungibleTokenBondingCurveAdmin
     feeUpdate.balance.addInPlace(launchFee);
   }
 
-  @method async mint(to: PublicKey, amount: UInt64, price: UInt64) {
+  /**
+   * Sells tokens.
+   *
+   * @param price - The price of 10^9 units, in nanomina. It must be at least the price of the curve and the reserve per token.
+   * @param minSupply - Get it from `mintLimit()` before the transaction. The mint fails if the supply is lower,
+   * or if the reserve is higher than `price * minSupply`. Zero means that there are no tokens.
+   * It is an argument, so that the proof can be made later, when the curve has already changed.
+   */
+  @method async mint(
+    to: PublicKey,
+    amount: UInt64,
+    price: UInt64,
+    minSupply: UInt64
+  ) {
     this.insideMint.getAndRequireEquals().assertEquals(Bool(false));
     this.insideMint.set(Bool(true));
     const tokenAddress = this.token.getAndRequireEquals();
@@ -247,10 +266,11 @@ export class FungibleTokenBondingCurveAdmin
       if (price.toBigInt() < startPrice.toBigInt()) {
         throw Error("Price must be greater than or equal to the start price");
       }
-      return Field.from(
+      const limit =
         ((price.toBigInt() - startPrice.toBigInt()) * 10n ** 14n) /
-          curveK.toBigInt()
-      );
+        curveK.toBigInt();
+      const max = UInt64.MAXINT().toBigInt() - 1n;
+      return Field.from(limit < max ? limit : max);
     });
 
     maximumSupplyField
@@ -259,12 +279,35 @@ export class FungibleTokenBondingCurveAdmin
       .assertLessThanOrEqual(price.value.mul(Field.from(10 ** 14)));
 
     maximumSupplyField.assertLessThan(UInt64.MAXINT().value);
-    const maximumSupply = UInt64.Unsafe.fromField(maximumSupplyField);
+    // Without tokens there are no holders, then the reserve does not limit the price
+    const isEmpty = minSupply.equals(UInt64.zero);
+    const maximumSupply = Provable.if(
+      isEmpty,
+      UInt64.zero,
+      UInt64.Unsafe.fromField(maximumSupplyField)
+    );
     const supplyUpdate = AccountUpdate.create(
       this.address,
       this.deriveTokenId()
     );
-    supplyUpdate.account.balance.requireBetween(UInt64.zero, maximumSupply);
+    supplyUpdate.account.balance.requireBetween(minSupply, maximumSupply);
+    // Nobody may buy below the reserve per token,
+    // otherwise mint() and redeem() take MINA from the other holders
+    const maxReserve = Provable.witness(UInt64, () => {
+      const limit = (price.toBigInt() * minSupply.toBigInt()) / 10n ** 9n;
+      const max = 2n ** 62n; // more than all the MINA
+      return UInt64.from(limit < max ? limit : max);
+    });
+    maxReserve.value
+      .mul(Field.from(10 ** 9))
+      .assertLessThanOrEqual(
+        price.value.mul(minSupply.value),
+        "The price is lower than the reserve per token"
+      );
+    this.account.balance.requireBetween(
+      UInt64.zero,
+      Provable.if(isEmpty, UInt64.MAXINT(), maxReserve)
+    );
     amount.assertLessThanOrEqual(UInt64.from(2n ** 62n));
     supplyUpdate.balanceChange = Int64.fromUnsigned(amount);
     const paymentField = Provable.witness(Field, () => {
@@ -312,12 +355,8 @@ export class FungibleTokenBondingCurveAdmin
     buyerUpdate.account.balance.requireBetween(totalPayment, UInt64.MAXINT());
     buyerUpdate.balance.subInPlace(totalPayment);
 
-    this.balance.addInPlace(payment);
-    const feeUpdate = AccountUpdate.create(
-      this.feeMaster.getAndRequireEquals()
-    );
-    feeUpdate.body.useFullCommitment = Bool(true);
-    feeUpdate.balance.addInPlace(feePayment);
+    const refusedFee = await this.payFee(feePayment);
+    this.balance.addInPlace(payment.add(refusedFee));
     this.emitEvent(
       "mint",
       new BondingMintEvent({
@@ -330,77 +369,26 @@ export class FungibleTokenBondingCurveAdmin
     );
   }
 
-  /*
-    In case of other txs being included in the same block, the balance and supply may change.
-    We need to ensure that the balance is at least minBalance and the supply is at most maxSupply.
-    It is recommended to put 5% buffer for minBalance and 5% buffer for maxSupply for tx to succeed.
-  */
-  @method async redeem(amount: UInt64, minPrice: UInt64, slippage: UInt32) {
+  /**
+   * Takes back tokens and pays their share of the reserve: `minReserve * amount / maxSupply`, minus the fee.
+   *
+   * @param minPrice - The lowest payment for 10^9 units before the fee, in nanomina.
+   * @param minReserve - Get it from `redeemLimits()` before the transaction. The redemption fails if the reserve is lower.
+   * @param maxSupply - Also from `redeemLimits()`. The redemption fails if the supply is higher.
+   */
+  @method async redeem(
+    amount: UInt64,
+    minPrice: UInt64,
+    minReserve: UInt64,
+    maxSupply: UInt64
+  ) {
     const tokenAddress = this.token.getAndRequireEquals();
     const token = new BondingCurveFungibleToken(tokenAddress);
 
-    const balance = await Provable.witnessAsync(UInt64, async () => {
-      await fetchAccount({
-        publicKey: this.address,
-        tokenId: this.tokenId,
-      });
-      const balance = Mina.getAccount(this.address, this.tokenId).balance;
-      console.log("redeem: balance", balance.toBigInt());
-      return balance;
-    });
-    slippage.assertLessThan(UInt32.from(1000));
-    const minBalanceField = Provable.witness(Field, () => {
-      let minBalance =
-        (balance.toBigInt() * (1000n - slippage.toBigint())) / 1000n;
-      if (
-        minBalance * 1000n !==
-        balance.toBigInt() * (1000n - slippage.toBigint())
-      ) {
-        minBalance++;
-      }
-      if (
-        minBalance * 1000n <
-        balance.toBigInt() * (1000n - slippage.toBigint())
-      ) {
-        throw Error("Min balance calculation failed");
-      }
-      return Field.from(minBalance);
-    });
-    minBalanceField
-      .mul(Field.from(1000))
-      .add(balance.value.mul(slippage.value))
-      .assertGreaterThanOrEqual(balance.value.mul(Field.from(1000)));
-
-    minBalanceField.assertLessThan(UInt64.MAXINT().value);
-    const minBalance = UInt64.Unsafe.fromField(minBalanceField);
-    this.account.balance.requireBetween(minBalance, UInt64.MAXINT());
-
-    const supply = await Provable.witnessAsync(UInt64, async () => {
-      await fetchAccount({
-        publicKey: this.address,
-        tokenId: this.deriveTokenId(),
-      });
-      const balance = Mina.getAccount(
-        this.address,
-        this.deriveTokenId()
-      ).balance;
-      console.log("redeem: supply", balance.toBigInt());
-      return balance;
-    });
-    supply.assertGreaterThanOrEqual(amount);
-    supply.assertGreaterThan(UInt64.zero);
-    const maxSupplyField = Provable.witness(Field, () =>
-      Field.from((supply.toBigInt() * (1000n + slippage.toBigint())) / 1000n)
-    );
-    maxSupplyField
-      .mul(Field.from(1000))
-      .assertLessThanOrEqual(
-        supply.value.mul(Field.from(1000).add(slippage.value))
-      );
-    maxSupplyField.assertLessThan(UInt64.MAXINT().value);
-    const maxSupply = UInt64.Unsafe.fromField(maxSupplyField);
-    // The witness must not be zero, otherwise it would not limit the payment
-    maxSupply.assertGreaterThanOrEqual(supply);
+    this.account.balance.requireBetween(minReserve, UInt64.MAXINT());
+    // With zero it would not limit the payment
+    maxSupply.assertGreaterThan(UInt64.zero, "There are no tokens");
+    maxSupply.assertGreaterThanOrEqual(amount);
     const supplyUpdate = AccountUpdate.create(
       this.address,
       this.deriveTokenId()
@@ -411,13 +399,13 @@ export class FungibleTokenBondingCurveAdmin
     // We avoid modular division that is not working in case there is remainder
     const paymentField = Provable.witness(Field, () =>
       Field.from(
-        (minBalance.toBigInt() * amount.toBigInt()) / maxSupply.toBigInt()
+        (minReserve.toBigInt() * amount.toBigInt()) / maxSupply.toBigInt()
       )
     );
     // We use assertLessThanOrEqual to handle the case when there is remainder
     paymentField
       .mul(maxSupply.value)
-      .assertLessThanOrEqual(minBalance.value.mul(amount.value));
+      .assertLessThanOrEqual(minReserve.value.mul(amount.value));
     paymentField.assertLessThan(Field.from(2n ** 62n));
     amount.value
       .mul(minPrice.value)
@@ -483,11 +471,9 @@ export class FungibleTokenBondingCurveAdmin
             payment: payment.toBigInt(),
             feePayment: feePayment.toBigInt(),
             accountCreationFee: accountCreationFee.toBigInt(),
-            minBalance: minBalance.toBigInt(),
+            minReserve: minReserve.toBigInt(),
             maxSupply: maxSupply.toBigInt(),
-            supply: supply.toBigInt(),
             amount: amount.toBigInt(),
-            balance: balance.toBigInt(),
             tokenAddress: tokenAddress.toBase58(),
             seller: seller.toBase58(),
             isNew: isNew.toBoolean(),
@@ -511,12 +497,8 @@ export class FungibleTokenBondingCurveAdmin
     });
     totalPayment.add(feePayment).add(accountCreationFee).assertEquals(payment);
     sellerUpdate.balance.addInPlace(totalPayment);
-    const feeUpdate = AccountUpdate.create(
-      this.feeMaster.getAndRequireEquals()
-    );
-    feeUpdate.body.useFullCommitment = Bool(true);
-    feeUpdate.balance.addInPlace(feePayment);
-    this.balance.subInPlace(payment);
+    const refusedFee = await this.payFee(feePayment);
+    this.balance.subInPlace(payment.sub(refusedFee));
     await token.burn(seller, amount);
     this.emitEvent(
       "redeem",
@@ -524,11 +506,75 @@ export class FungibleTokenBondingCurveAdmin
         seller,
         amount,
         payment,
-        minBalance,
+        minBalance: minReserve,
         maxSupply,
         fee: feePayment,
       })
     );
+  }
+
+  /**
+   * Pays the fee to the fee master. If the fee master does not accept payments, the fee stays in the reserve,
+   * so the fee master cannot lock the tokens. A fee master who changes the permissions of their account in every block
+   * can still stop the transactions of an honest prover, who looks at the account before the block.
+   *
+   * The prover decides this, because a contract cannot check whether another account accepts payments.
+   * The user pays the same fee in both cases, but the reserve belongs to all the holders. So somebody who has
+   * most of the tokens and proves the transactions with changed code can get a part of the fee back later.
+   * This costs the fee master, and never the other holders. The contract does not store the refused fees for the
+   * fee master: every change of this state would stop all the other transactions in the block.
+   *
+   * @returns The refused fee, which stays in the reserve.
+   */
+  async payFee(fee: UInt64): Promise<UInt64> {
+    const feeMaster = this.feeMaster.getAndRequireEquals();
+    const isAccepted = await Provable.witnessAsync(Bool, () =>
+      acceptsPayments(feeMaster)
+    );
+    const feeUpdate = AccountUpdate.createIf(isAccepted, feeMaster).value;
+    feeUpdate.body.useFullCommitment = Bool(true);
+    feeUpdate.balance.addInPlace(fee);
+    return Provable.if(isAccepted, UInt64.zero, fee);
+  }
+
+  /**
+   * The MINA of the curve, which belongs to the holders, and the supply that sets the price.
+   * This function and the next two read the last known state of both accounts of the curve.
+   * Fetch the accounts and call them before the transaction.
+   */
+  getReserveAndSupply(): { reserve: UInt64; supply: UInt64 } {
+    return {
+      reserve: Mina.getBalance(this.address),
+      supply: Mina.getBalance(this.address, this.deriveTokenId()),
+    };
+  }
+
+  /** The argument `minSupply` of `mint()`. It leaves room for other transactions in the same block. */
+  mintLimit(price: UInt64): UInt64 {
+    const { reserve, supply } = this.getReserveAndSupply();
+    // with a lower supply, the reserve per token would be higher than the price
+    const limit = (reserve.toBigInt() * 10n ** 9n) / price.toBigInt() + 1n;
+    return limit < supply.toBigInt()
+      ? UInt64.from((supply.toBigInt() + limit) / 2n)
+      : supply;
+  }
+
+  /**
+   * The arguments `minReserve` and `maxSupply` of `redeem()`.
+   *
+   * @param slippage - In units of 0.1%, for other transactions in the same block.
+   * It is always deducted from the payment, also if nothing has changed.
+   */
+  redeemLimits(slippage: UInt32): { minReserve: UInt64; maxSupply: UInt64 } {
+    slippage.assertLessThan(UInt32.from(1000));
+    const { reserve, supply } = this.getReserveAndSupply();
+    const part = slippage.toBigint();
+    return {
+      minReserve: UInt64.from(
+        (reserve.toBigInt() * (1000n - part) + 999n) / 1000n
+      ),
+      maxSupply: UInt64.from((supply.toBigInt() * (1000n + part)) / 1000n),
+    };
   }
 
   /**
@@ -550,14 +596,6 @@ export class FungibleTokenBondingCurveAdmin
     ).neg();
   }
 
-  /** Update the verification key.
-   * Note that because we have set the permissions for setting the verification key to `impossibleDuringCurrentVersion()`, this will only be possible in case of a protocol update that requires an update.
-   */
-  @method
-  async updateVerificationKey(vk: VerificationKey) {
-    this.account.verificationKey.set(vk);
-  }
-
   ensureOwnerSignature() {
     const owner = this.owner.getAndRequireEquals();
     const update = AccountUpdate.createSigned(owner);
@@ -572,16 +610,16 @@ export class FungibleTokenBondingCurveAdmin
     return Bool(true);
   }
 
+  /** Another admin contract could mint tokens without a payment, and redeem them for the reserve. */
   @method.returns(Bool)
   public async canChangeAdmin(_admin: PublicKey) {
-    this.ensureOwnerSignature();
-    return Bool(true);
+    return Bool(false);
   }
 
+  /** Nobody could redeem the tokens during a pause. */
   @method.returns(Bool)
   public async canPause(): Promise<Bool> {
-    this.ensureOwnerSignature();
-    return Bool(true);
+    return Bool(false);
   }
 
   @method.returns(Bool)
@@ -590,11 +628,24 @@ export class FungibleTokenBondingCurveAdmin
     return Bool(true);
   }
 
+  /** Another code of the token could create tokens without a payment. */
   @method.returns(Bool)
   public async canChangeVerificationKey(_vk: VerificationKey): Promise<Bool> {
-    this.ensureOwnerSignature();
-    return Bool(true);
+    return Bool(false);
   }
+}
+
+/** Whether anybody can pay to this address without its signature. */
+async function acceptsPayments(address: PublicKey): Promise<Bool> {
+  await fetchAccount({ publicKey: address });
+  if (!Mina.hasAccount(address)) return Bool(false);
+  const { access, receive } = Mina.getAccount(address).permissions;
+  return Bool(
+    [access, receive].every(
+      ({ constant, signatureSufficient }) =>
+        constant.toBoolean() && signatureSufficient.toBoolean()
+    )
+  );
 }
 
 export const BondingCurveFungibleToken = FungibleTokenContract(

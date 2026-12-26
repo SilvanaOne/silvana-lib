@@ -149,6 +149,12 @@ Anyone can send the transactions of steps 5-7, so a bot can do it.
 
 The transfer can be impossible, for example because the admin contract does not allow it. After the end of the auction and the withdraw period, `withdraw()` returns the deposit to the highest bidder, and `withdrawNFT()` returns the NFT to the owner. Once the deposit is returned, the NFT cannot be sold in this auction. So settle the auction before the withdraw period is over.
 
+#### Limits
+
+- The withdraw period is at most 20,000 slots.
+- Bids are possible only during the last 60,000 slots before the end of the auction, so a deposit is never locked for longer than both periods together.
+- The commission of the auctioneer must cover the transfer fee of the collection.
+
 ### Game example
 
 The game is a simple game of guessing the 7 numbers that represent the hex number of the colors encoded in the phrase "Richard Of York Gave Battle In Vain"

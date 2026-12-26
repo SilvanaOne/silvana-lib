@@ -362,6 +362,22 @@ describe("Auction: bids and refunds", () => {
       await rejects(startAuction({ withdrawPeriod }), "rangeCheck32");
     });
 
+    it("should not lock a deposit for a long time", async () => {
+      const withdrawPeriod = UInt32.from(20_001);
+      const reason = "Withdraw period is too long";
+      await termsAreRejected({ withdrawPeriod }, reason);
+      await rejects(startAuction({ withdrawPeriod }), reason);
+      // bids are open during the last 60,000 slots
+      await firstBidIsRejected(
+        {
+          falseState: (_, data) => {
+            data.auctionEndTime = data.auctionEndTime.add(60_000);
+          },
+        },
+        "Protocol_state_precondition_unsatisfied"
+      );
+    });
+
     it("should reject terms with which the NFT could not be sold", async () => {
       const expected: [Partial<Auction>, string][] = [
         // the leading bidder could withdraw in the last slot of the auction, or in the first slot after it

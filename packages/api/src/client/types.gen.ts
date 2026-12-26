@@ -881,6 +881,10 @@ export type NftSellParams = {
 
 export type NftBuyParams = {
     /**
+     * The highest price of the NFT that the buyer accepts. The transaction is not built if the offer asks for more.
+     */
+    price: number;
+    /**
      * The address of the buyer
      */
     buyer?: string;
@@ -995,6 +999,10 @@ export type TokenMintTransactionParams = DeployedTokenTransactionBaseParams & {
      * The price of the token in the bonding curve.
      */
     price?: number;
+    /**
+     * Only for a bonding curve. The server calculates it and returns it in the request of the answer. The prover needs the same value. Do not accept it from a user in a new request. UInt64 as a string.
+     */
+    minSupply?: string;
 };
 
 export type NftMintTransactionParams = DeployedNftCollectionTransactionBaseParams & {
@@ -1066,9 +1074,17 @@ export type TokenRedeemTransactionParams = DeployedTokenTransactionBaseParams & 
      */
     price: number;
     /**
-     * The maximum slippage allowed for the redemption, default is 50 (5%).
+     * The slippage of the reserve and of the supply, in units of 0.1%. It is always deducted from the payment, also if nothing has changed. If it is too low, the redemption can fail because of other transactions in the same block. The default is 5 (0.5%).
      */
     slippage?: number;
+    /**
+     * The redemption fails if the reserve of the bonding curve is lower. The server calculates it from the slippage and returns it in the request of the answer. The prover needs the same value. Do not accept it from a user in a new request. UInt64 as a string.
+     */
+    minReserve?: string;
+    /**
+     * The redemption fails if the supply is higher. The server calculates it from the slippage and returns it in the request of the answer. The prover needs the same value. Do not accept it from a user in a new request. UInt64 as a string.
+     */
+    maxSupply?: string;
 };
 
 export type TokenTransferTransactionParams = DeployedTokenTransactionBaseParams & {
@@ -1171,6 +1187,10 @@ export type TokenBuyTransactionParams = DeployedTokenTransactionBaseParams & {
      * The amount of tokens to buy.
      */
     amount: number;
+    /**
+     * The highest price for one token that the buyer accepts. The transaction is not built if the offer asks for more.
+     */
+    price: number;
 };
 
 export type TokenSellTransactionParams = DeployedTokenTransactionBaseParams & {
@@ -1186,6 +1206,10 @@ export type TokenSellTransactionParams = DeployedTokenTransactionBaseParams & {
      * The amount of tokens to sell.
      */
     amount: number;
+    /**
+     * The lowest price for one token that the seller accepts. The transaction is not built if the bid pays less.
+     */
+    price: number;
 };
 
 export type TokenWithdrawBidTransactionParams = DeployedTokenTransactionBaseParams & {
@@ -1710,7 +1734,7 @@ export type Whitelist = Array<{
      */
     address: string;
     /**
-     * Optional. The amount that is allowed. The default is 0.
+     * Optional. The amount that is allowed, 0 by default. For an offer or a bid it limits each transaction, and the address can send more of them. For the advanced admin contract it is the total that the address can mint.
      */
     amount?: number;
 }> | string;

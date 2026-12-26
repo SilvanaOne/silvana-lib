@@ -219,7 +219,10 @@ class UpgradeDatabaseState extends Struct({
  * Represents a decision made by the validators.
  */
 class ValidatorsDecision extends Struct({
-  /** Message to be signed when producing the nullifier, also serves as the nonce to prevent replay attacks */
+  /**
+   * Must be the current `listNumber` of the contract, so that nobody can send an old decision again.
+   * It is also part of the nullifier.
+   */
   message: Field,
   /** Type of decision (e.g., 'updateDatabase') */
   decisionType: Field,

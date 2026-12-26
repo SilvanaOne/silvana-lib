@@ -58,6 +58,14 @@ export class Bid extends Struct({
   }
 }
 
+/**
+ * Creates the contract with which a buyer bids for NFTs. It holds the deposit of the buyer.
+ *
+ * - A sale does not remove the bid. Before you resell an NFT, remove its bid, or lower `maxPoints`.
+ *   Otherwise the next owner can sell the same NFT to the contract again.
+ * - Withdraw the deposit before a planned hard fork. After it nobody can use the contract until the
+ *   holder of its private key sets a new verification key, and this person can set any code.
+ */
 export function BidFactory(params: {
   collectionContract: () => NFTCollectionContractConstructor;
 }) {

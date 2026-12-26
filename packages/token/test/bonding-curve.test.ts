@@ -6,16 +6,19 @@ import {
   Field,
   Int64,
   Mina,
+  Permissions,
   PrivateKey,
   PublicKey,
   UInt32,
   UInt64,
   UInt8,
+  VerificationKey,
 } from "o1js";
 import {
   BondingCurveAdminInitializeProps,
   BondingCurveFungibleToken,
   FungibleTokenBondingCurveAdmin,
+  FungibleTokenErrors,
 } from "../src/index.js";
 import {
   assertInitialized,
@@ -24,12 +27,13 @@ import {
   rejects,
   send,
   startLocalChain,
+  submit,
 } from "../../../test/local-chain.js";
 import { withForgedWitnesses } from "../../../test/forged-witness.js";
 import { balanceOf, units } from "./helpers/token.js";
 
 const { accounts } = await startLocalChain();
-const [owner, buyer, attacker, feeMaster] = accounts;
+const [owner, buyer, attacker, feeMaster, hostileMaster] = accounts;
 
 const MILLION = 1_000_000;
 // price of one token, in 1e-9 MINA
@@ -42,7 +46,10 @@ before(async () => {
   await compile(BondingCurveFungibleToken);
 });
 
-const createProps = (tokenAddress: PublicKey) =>
+const createProps = (
+  tokenAddress: PublicKey,
+  changed: Partial<BondingCurveAdminInitializeProps> = {}
+) =>
   new BondingCurveAdminInitializeProps({
     tokenAddress,
     startPrice: UInt64.from(START_PRICE),
@@ -51,16 +58,17 @@ const createProps = (tokenAddress: PublicKey) =>
     fee: UInt32.from(1000), // 1%
     launchFee: units(5),
     numberOfNewAccounts: UInt64.from(4),
+    ...changed,
   });
 
-async function launch() {
+async function launch(changed?: Partial<BondingCurveAdminInitializeProps>) {
   const key = PrivateKey.random();
   const curveKey = PrivateKey.random();
   const token = new BondingCurveFungibleToken(key.toPublicKey());
   const curve = new FungibleTokenBondingCurveAdmin(curveKey.toPublicKey());
   await send(owner, [key, curveKey], async () => {
     await curve.deploy({});
-    await curve.initialize(createProps(token.address));
+    await curve.initialize(createProps(token.address, changed));
     await token.deploy({
       symbol: "CURVE",
       src: "https://example.com/token",
@@ -69,17 +77,39 @@ async function launch() {
     await token.initialize(curve.address, UInt8.from(9), Bool(false));
   });
 
-  const mint = (sender: Mina.TestPublicKey, amount: number, price: number) =>
-    send(sender, [], () =>
-      curve.mint(sender, units(amount), UInt64.from(price))
+  /** Builds a transaction for the current state of the curve. */
+  const buildMint = (
+    sender: Mina.TestPublicKey,
+    amount: number,
+    price: number,
+    minSupply = curve.mintLimit(UInt64.from(price))
+  ) =>
+    Mina.transaction({ sender, fee: 100_000_000 }, () =>
+      curve.mint(sender, units(amount), UInt64.from(price), minSupply)
     );
-  const redeem = (sender: Mina.TestPublicKey, amount: number) =>
-    send(sender, [], () =>
-      curve.redeem(units(amount), UInt64.zero, UInt32.zero)
+  const buildRedeem = (
+    sender: Mina.TestPublicKey,
+    amount: number,
+    limits: Partial<ReturnType<typeof curve.redeemLimits>> = {},
+    slippage = 0
+  ) => {
+    const { minReserve, maxSupply } = {
+      ...curve.redeemLimits(UInt32.from(slippage)),
+      ...limits,
+    };
+    return Mina.transaction({ sender, fee: 100_000_000 }, () =>
+      curve.redeem(units(amount), UInt64.zero, minReserve, maxSupply)
     );
+  };
+  const mint = async (...params: Parameters<typeof buildMint>) =>
+    submit(await buildMint(...params), [params[0].key]);
+  const redeem = async (...params: Parameters<typeof buildRedeem>) =>
+    submit(await buildRedeem(...params), [params[0].key]);
   return {
     token,
     curve,
+    buildMint,
+    buildRedeem,
     mint,
     redeem,
     reserve: () => balanceOf(curve.address),
@@ -88,6 +118,10 @@ async function launch() {
     circulating: () => balanceOf(token.address, token.deriveTokenId()),
   };
 }
+
+/** The prover claims that the fee master refuses payments, or that he accepts them. */
+const claimRefusal = (isRefused: boolean, trade: () => Promise<void>) =>
+  withForgedWitnesses({ "acceptsPayments(": () => Bool(!isRefused) }, trade);
 
 describe("Bonding curve", () => {
   let launched: Awaited<ReturnType<typeof launch>>;
@@ -224,13 +258,188 @@ describe("Bonding curve", () => {
     );
   });
 
+  it("should not sell for less than the reserve per token", async () => {
+    // After redemptions the price of the curve can be lower than the share of each token.
+    // Then mint() and redeem() in one transaction would take MINA from the other holders.
+    const { curve, mint, redeem, reserve, supply } = await launch();
+    await mint(owner, 2 * MILLION, START_PRICE);
+    await mint(buyer, 2 * MILLION, priceAt(2 * MILLION));
+    await redeem(owner, 2 * MILLION);
+    await redeem(buyer, 1.5 * MILLION);
+    const curvePrice = priceAt(MILLION / 2);
+    const share = Number((reserve() * 1_000_000_000n) / supply()) + 1;
+    assert(share > 1.5 * curvePrice, `the share is only ${share}`);
+
+    const amount = 2 * MILLION;
+    await rejects(
+      mint(attacker, amount, curvePrice),
+      "Account_balance_precondition_unsatisfied"
+    );
+    // a dishonest buyer can choose the limits, but they must be true on the chain
+    for (const minSupply of [units(MILLION), UInt64.zero])
+      await rejects(
+        mint(attacker, amount, curvePrice, minSupply),
+        "Account_balance_precondition_unsatisfied"
+      );
+    await rejects(
+      withForgedWitnesses(
+        { "const limit = (price": () => UInt64.from(reserve()) },
+        () => mint(attacker, amount, curvePrice)
+      ),
+      "The price is lower than the reserve per token"
+    );
+
+    const [balance, before] = [balanceOf(attacker), reserve()];
+    await mint(attacker, amount, share);
+    await redeem(attacker, amount);
+    assert(balanceOf(attacker) < balance);
+    assert(reserve() >= before);
+    assert.strictEqual(supply(), units(MILLION / 2).toBigInt());
+    assert.strictEqual(curve.insideMint.get().toBoolean(), false);
+  });
+
+  it("should accept a mint and a redemption in any order", async () => {
+    const { buildMint, mint, redeem, supply } = await launch();
+    await mint(owner, 2 * MILLION, START_PRICE);
+    await mint(buyer, 2 * MILLION, priceAt(2 * MILLION));
+    // proved before the redemption, and included after it
+    const tx = await buildMint(attacker, 1000, priceAt(4 * MILLION));
+    await tx.prove();
+    await redeem(owner, MILLION);
+    await (await tx.sign([attacker.key]).send()).wait();
+    assert.strictEqual(supply(), units(3 * MILLION + 1000).toBigInt());
+  });
+
+  it("should be proved later, when the curve has changed", async () => {
+    // the user signs the transaction, and then a server makes the proof
+    const { buildMint, buildRedeem, mint, redeem, supply } = await launch();
+    await mint(owner, 2 * MILLION, START_PRICE);
+    const price = priceAt(3 * MILLION); // more than the current price
+    const purchase = await buildMint(buyer, 1000, price);
+    const sale = await buildRedeem(owner, MILLION, {}, 50);
+    await mint(attacker, 100_000, priceAt(2 * MILLION));
+    await redeem(attacker, 50_000);
+    // a cheap transaction of a stranger must not stop the others
+    await claimRefusal(true, () => mint(attacker, 0, price));
+    await submit(purchase, [buyer.key]);
+    await submit(sale, [owner.key]);
+    assert.strictEqual(supply(), units(MILLION + 51_000).toBigInt());
+  });
+
+  it("should reject a redemption with false limits", async () => {
+    const { redeem, reserve, supply, mint } = await launch();
+    await mint(owner, 2 * MILLION, START_PRICE);
+    for (const limits of [
+      { minReserve: UInt64.from(reserve() + 1n) },
+      { maxSupply: UInt64.from(supply() - 1n) },
+    ])
+      await rejects(
+        redeem(owner, MILLION, limits),
+        "Account_balance_precondition_unsatisfied"
+      );
+    await rejects(
+      withForgedWitnesses(
+        { "/ maxSupply.toBigInt()": () => Field(reserve()) },
+        () => redeem(owner, MILLION, { maxSupply: UInt64.zero })
+      ),
+      "There are no tokens"
+    );
+  });
+
+  it("should sell for a price above 2 MINA per token", async () => {
+    const { mint, supply } = await launch();
+    await mint(owner, 1, START_PRICE);
+    await mint(buyer, 1, 2_100_000_000);
+    assert.strictEqual(supply(), units(2).toBigInt());
+  });
+
+  it("should not let the owner stop the redemptions or mint without a payment", async () => {
+    const { token } = launched;
+    await rejects(
+      send(owner, [], () => token.setAdmin(owner)),
+      FungibleTokenErrors.noPermissionToChangeAdmin
+    );
+    await rejects(
+      send(owner, [], () => token.pause()),
+      FungibleTokenErrors.noPermissionToPause
+    );
+    await rejects(
+      send(owner, [], async () =>
+        token.updateVerificationKey(await VerificationKey.dummy())
+      ),
+      FungibleTokenErrors.noPermissionToChangeAdmin
+    );
+  });
+
+  it("should reject terms with which redeem() cannot pay", async () => {
+    for (const [changed, reason] of [
+      [{ startPrice: UInt64.zero }, "The start price is zero"],
+      [{ curveK: UInt64.zero }, "The slope of the curve is zero"],
+      [{ fee: UInt32.from(10_001) }, "The fee is above 10%"],
+    ] as const) {
+      const key = PrivateKey.random();
+      const curve = new FungibleTokenBondingCurveAdmin(key.toPublicKey());
+      await rejects(
+        send(owner, [key], async () => {
+          await curve.deploy({});
+          await curve.initialize(createProps(buyer, changed));
+        }),
+        reason
+      );
+    }
+  });
+
+  it("should leave the fee in the reserve, if the fee master does not accept it", async () => {
+    const { mint, redeem, reserve, supply } = await launch({
+      feeMaster: hostileMaster,
+    });
+    const fee = units(0.1).toBigInt(); // the lowest fee, more than 1%
+    const buy = () => mint(owner, 100_000, priceAt(5 * MILLION));
+    const sell = () => redeem(owner, MILLION / 2);
+    await mint(owner, 2 * MILLION, START_PRICE);
+
+    // the seller pays the fee also with a false claim, and the other holders lose nothing
+    const [before, supplyBefore] = [reserve(), supply()];
+    const amount = units(MILLION / 2).toBigInt();
+    const payment = (before * amount) / supplyBefore;
+    const balance = balanceOf(owner);
+    await claimRefusal(true, sell);
+    assert.strictEqual(
+      balanceOf(owner),
+      balance + payment - fee - units(0.1).toBigInt()
+    );
+    assert.strictEqual(reserve(), before - payment + fee);
+    assert.strictEqual(reserve() * supplyBefore > before * supply(), true);
+
+    const setPermissions = (changed: Partial<Permissions>) =>
+      send(buyer, [hostileMaster.key], async () => {
+        const update = AccountUpdate.createSigned(hostileMaster);
+        update.account.permissions.set({
+          ...Permissions.default(),
+          ...changed,
+        });
+      });
+    const fees = balanceOf(hostileMaster);
+    for (const [permission, reason] of [
+      ["receive", "Update_not_permitted_balance"],
+      ["access", "Update_not_permitted_access"],
+    ]) {
+      await setPermissions({ [permission]: Permissions.signature() });
+      for (const trade of [sell, buy]) {
+        await rejects(claimRefusal(false, trade), reason);
+        await trade();
+      }
+    }
+    assert.strictEqual(balanceOf(hostileMaster), fees);
+  });
+
   it("should reject a redemption without tokens", async () => {
     const { redeem } = launched;
     await rejects(redeem(attacker, 200_000), "Overflow");
   });
 
   it("should pay nothing for zero tokens when all the tokens are burned", async () => {
-    const { curve, token, mint, reserve, supply } = await launch();
+    const { curve, token, mint, redeem, reserve, supply } = await launch();
     await mint(owner, MILLION, START_PRICE);
     await send(owner, [], async () => {
       await token.burn(owner, units(MILLION));
@@ -240,20 +449,13 @@ describe("Bonding curve", () => {
     const before = reserve();
     assert.strictEqual(before, units(10).toBigInt());
 
-    // nobody has tokens, but a dishonest prover claims that there are no limits
+    // nobody has tokens, but a dishonest prover wants the whole reserve
     await rejects(
       withForgedWitnesses(
-        {
-          "redeem: supply": () => UInt64.from(1),
-          "1000n + slippage": () => Field(0),
-          "/ maxSupply.toBigInt()": () => Field(before),
-        },
-        () =>
-          send(attacker, [], () =>
-            curve.redeem(UInt64.zero, UInt64.zero, UInt32.zero)
-          )
+        { "/ maxSupply.toBigInt()": () => Field(before) },
+        () => redeem(attacker, 0, { maxSupply: UInt64.from(1) })
       ),
-      "expected 1 <= 0" // the supply and its limit
+      `expected ${before} <= 0`
     );
     assert.strictEqual(reserve(), before);
   });

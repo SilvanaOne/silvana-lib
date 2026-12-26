@@ -13,7 +13,12 @@ import {
   UInt64,
   VerificationKey,
 } from "o1js";
-import { OffChainList, Storage, Whitelist } from "@silvana-one/storage";
+import {
+  OffChainList,
+  pinJSON,
+  Storage,
+  Whitelist,
+} from "@silvana-one/storage";
 import {
   PublicKeyOption,
   UpgradeAuthorityAnswer,
@@ -24,6 +29,7 @@ import {
   Bid,
   BidFactory,
   Collection,
+  Metadata,
   MintParams,
   MintParamsOption,
   MintRequest,
@@ -32,6 +38,7 @@ import {
   NFTAdmin,
   NFTAdvancedAdminContract,
   NFTData,
+  NFTGameProgram,
   NFTStandardApproval,
   NFTStandardOwner,
   NFTStandardUpdate,
@@ -44,7 +51,10 @@ import {
   UInt64Option,
 } from "../src/index.js";
 import {
+  compile,
+  MISSING_SIGNATURE,
   payForNewAccounts,
+  rejects,
   send,
   startLocalChain,
 } from "../../../test/local-chain.js";
@@ -170,9 +180,11 @@ describe("Contracts that the other suites do not call", () => {
     await call(() => admin.canMint(new MintRequest(request)));
     await call(() => admin.canTransfer(transfer));
     await call(() => admin.canUpdate(nftState, nftState));
-    await call(() =>
-      admin.canChangeVerificationKey(vk, admin.address, Field(1))
-    );
+    const canChangeKey = () =>
+      admin.canChangeVerificationKey(vk, admin.address, Field(1));
+    await call(canChangeKey);
+    // the upgrade authority allows it, but only the admin may start it
+    await rejects(call(canChangeKey, stranger), MISSING_SIGNATURE);
     await call(() => admin.updateWhitelist(whitelist));
     await call(() => admin.pause());
     await call(() => admin.resume());
@@ -227,6 +239,52 @@ describe("Contracts that the other suites do not call", () => {
       )
     );
     assert.strictEqual(ownerOf(nft, tokenId), stranger.toBase58());
+  });
+
+  it("should remove the approved address when the winner of the game gets the NFT", async () => {
+    await compile(NFTGameProgram);
+    const contract = stranger;
+    const metadata = (traits: Record<string, Field> = {}) => {
+      const metadata = new Metadata({ name: "Test NFT", image: "image" });
+      const all = {
+        contractX: contract.x,
+        contractIsOdd: contract.isOdd.toField(),
+        ...traits,
+      };
+      for (const [key, value] of Object.entries(all))
+        metadata.addTrait({ key, type: "field", value });
+      return metadata;
+    };
+
+    /** Returns the approved address after the game. */
+    const play = async (score: number, newOwner: PublicKey) => {
+      const color = Field(3);
+      const { map } = metadata();
+      const played = metadata({ color, score: Field(score) });
+      const hash = await pinJSON({ data: played.toJSON(true), name: "game" });
+      const state = new NFTState({
+        ...nftState,
+        metadata: map.root,
+        owner: seller,
+        approved: buyer,
+        oracleAddress: contract,
+        context: new NFTTransactionContext({
+          custom: [Field(score), color, Field(0)],
+        }),
+      });
+      const { proof } = await NFTGameProgram.updateMetadataAndOwner(
+        state,
+        map,
+        contract,
+        Field(score),
+        color,
+        Storage.fromString(hash!),
+        newOwner
+      );
+      return proof.publicOutput.approved.toBase58();
+    };
+    assert.strictEqual(await play(6, seller), buyer.toBase58());
+    assert.strictEqual(await play(7, creator), PublicKey.empty().toBase58());
   });
 
   it("should sell to a bid with the approval of the admin contract", async () => {

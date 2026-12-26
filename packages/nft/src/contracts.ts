@@ -13,6 +13,7 @@ import {
   NFTStandardUpdate,
   NFTUpdateContractConstructor,
 } from "./interfaces/index.js";
+import { withoutTokenRights } from "./util/index.js";
 
 export const NFTAdvancedAdmin = NFTAdvancedAdminContract({
   upgradeContract: VerificationKeyUpgradeAuthority,
@@ -80,11 +81,12 @@ export function NonFungibleTokenContractsFactory(params: {
     collectionContract: getCollection,
   });
 
+  // Anyone can choose the owner and the approval contract of an NFT
   Collection = CollectionFactory({
-    adminContract: () => adminContract,
-    ownerContract: getOwner,
-    approvalContract: getApproval,
-    updateContract: getUpdate,
+    adminContract: () => withoutTokenRights(adminContract),
+    ownerContract: () => withoutTokenRights(getOwner()),
+    approvalContract: () => withoutTokenRights(getApproval()),
+    updateContract: () => withoutTokenRights(getUpdate()),
   });
 
   Owner = ownerFactory({

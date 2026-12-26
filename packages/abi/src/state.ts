@@ -14,7 +14,7 @@ export const contractStateSize: Record<string, number> = {
   NFTAdvancedAdmin: 8,
   NonFungibleTokenOfferContract: 8,
   NonFungibleTokenAdvancedOfferContract: 8,
-  VerificationKeyUpgradeAuthority: 7,
+  VerificationKeyUpgradeAuthority: 8,
   FungibleToken: 4,
   AdvancedFungibleToken: 4,
   BondingCurveFungibleToken: 4,

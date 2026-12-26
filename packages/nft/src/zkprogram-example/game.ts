@@ -101,7 +101,13 @@ const NFTGameProgram = ZkProgram({
             owner,
             storage,
             immutableState: initialState.immutableState,
-            approved: initialState.approved,
+            // The address that the old owner has approved could take the NFT from the new owner
+            approved: Provable.if(
+              owner.equals(initialState.owner),
+              PublicKey,
+              initialState.approved,
+              PublicKey.empty()
+            ),
             name: initialState.name,
             isPaused: initialState.isPaused,
             version: initialState.version.add(1),

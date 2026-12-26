@@ -208,6 +208,10 @@ function NFTAdvancedAdminContract(params: {
      */
     async deploy(props: NFTAdvancedAdminDeployProps) {
       await super.deploy(props);
+      props.adminData.isPaused
+        .not()
+        .or(props.adminData.canPause)
+        .assertTrue("Cannot deploy paused contract that cannot be resumed");
       this.admin.set(props.admin);
       this.upgradeAuthority.set(props.upgradeAuthority);
       this.whitelist.set(props.whitelist);
@@ -441,6 +445,7 @@ function NFTAdvancedAdminContract(params: {
       );
       await this.ensureOwnerSignature();
       const from = this.admin.getAndRequireEquals();
+      to.isEmpty().assertFalse("The new admin address is empty");
       this.admin.set(to);
       this.emitEvent(
         "ownershipChange",
@@ -452,12 +457,21 @@ function NFTAdvancedAdminContract(params: {
       return from;
     }
 
+    /**
+     * Determines if the verification key of a Collection or an NFT can be changed.
+     * The admin signs, and the upgrade authority must have the change in its database.
+     *
+     * The previous key comes from the prover, because Mina has no precondition for it. So in the database
+     * all the entries of an address must lead to the newest key: with v1 -> v2 and v2 -> v3,
+     * the contract could go back from v3 to v2.
+     */
     @method.returns(Bool)
     async canChangeVerificationKey(
       vk: VerificationKey,
       address: PublicKey,
       tokenId: Field
     ): Promise<Bool> {
+      await this.ensureOwnerSignature();
       AdminData.isPaused(this.data.getAndRequireEquals()).assertFalse(
         NFTAdvancedAdminContractErrors.contractIsPaused
       );

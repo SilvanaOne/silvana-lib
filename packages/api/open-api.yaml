@@ -1339,6 +1339,7 @@ paths:
                   tokenAddress: B62qmvJRT6DJsmBQmnTJ8vKSCNedhw1UczhgkCRgckaGB9fRhJ4Sa3J
                   offerAddress: B62qn8Y8yRtZc6YpSCMLMFt3os14mndVMq5Aaf4JN834kYLs8riFS3c
                   amount: 10000000000
+                  price: 10000000000
       responses:
         "200":
           description: Successfully built buy transaction.
@@ -2628,7 +2629,13 @@ components:
           description: The private key of the offer contract
     NftBuyParams:
       type: object
+      required:
+        - price
       properties:
+        price:
+          type: number
+          format: double
+          description: The highest price of the NFT that the buyer accepts. The transaction is not built if the offer asks for more.
         buyer:
           type: string
           description: The address of the buyer
@@ -2750,6 +2757,9 @@ components:
               type: number
               format: double
               description: The price of the token in the bonding curve.
+            minSupply:
+              type: string
+              description: Only for a bonding curve. The server calculates it and returns it in the request of the answer. The prover needs the same value. Do not accept it from a user in a new request. UInt64 as a string.
     NftMintTransactionParams:
       allOf:
         - $ref: "#/components/schemas/DeployedNftCollectionTransactionBaseParams"
@@ -2872,7 +2882,13 @@ components:
               format: int32
               minimum: 0
               maximum: 999
-              description: The maximum slippage allowed for the redemption, default is 50 (5%).
+              description: The slippage of the reserve and of the supply, in units of 0.1%. It is always deducted from the payment, also if nothing has changed. If it is too low, the redemption can fail because of other transactions in the same block. The default is 5 (0.5%).
+            minReserve:
+              type: string
+              description: The redemption fails if the reserve of the bonding curve is lower. The server calculates it from the slippage and returns it in the request of the answer. The prover needs the same value. Do not accept it from a user in a new request. UInt64 as a string.
+            maxSupply:
+              type: string
+              description: The redemption fails if the supply is higher. The server calculates it from the slippage and returns it in the request of the answer. The prover needs the same value. Do not accept it from a user in a new request. UInt64 as a string.
     TokenTransferTransactionParams:
       allOf:
         - $ref: "#/components/schemas/DeployedTokenTransactionBaseParams"
@@ -2989,6 +3005,7 @@ components:
           required:
             - offerAddress
             - amount
+            - price
           properties:
             txType:
               type: string
@@ -3002,6 +3019,10 @@ components:
               type: number
               format: double
               description: The amount of tokens to buy.
+            price:
+              type: number
+              format: double
+              description: The highest price for one token that the buyer accepts. The transaction is not built if the offer asks for more.
     TokenSellTransactionParams:
       allOf:
         - $ref: "#/components/schemas/DeployedTokenTransactionBaseParams"
@@ -3009,6 +3030,7 @@ components:
           required:
             - bidAddress
             - amount
+            - price
           properties:
             txType:
               type: string
@@ -3022,6 +3044,10 @@ components:
               type: number
               format: double
               description: The amount of tokens to sell.
+            price:
+              type: number
+              format: double
+              description: The lowest price for one token that the seller accepts. The transaction is not built if the bid pays less.
     TokenWithdrawBidTransactionParams:
       allOf:
         - $ref: "#/components/schemas/DeployedTokenTransactionBaseParams"
@@ -3638,7 +3664,7 @@ components:
               amount:
                 type: number
                 format: double
-                description: Optional. The amount that is allowed. The default is 0.
+                description: Optional. The amount that is allowed, 0 by default. For an offer or a bid it limits each transaction, and the address can send more of them. For the advanced admin contract it is the total that the address can mint.
         - type: string
       description: Optional. List of whitelisted addresses with optional amounts, or a string.
     ContractInfoRequest:

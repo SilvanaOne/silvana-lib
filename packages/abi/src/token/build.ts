@@ -9,6 +9,10 @@ import {
 import { CanonicalBlockchain } from "@silvana-one/api";
 import { ACCOUNT_CREATION_FEE } from "../fee.js";
 import { fetchMinaAccount } from "../fetch.js";
+import {
+  assertContractPermissions,
+  assertExactPermissions,
+} from "../permissions.js";
 import { assertContractState } from "../state.js";
 import {
   FungibleToken,
@@ -19,9 +23,11 @@ import {
   FungibleTokenBidContract,
   FungibleTokenOfferContract,
   FungibleTokenBondingCurveAdmin,
+  BondingCurveParams,
 } from "@silvana-one/token";
 import { tokenVerificationKeys } from "../vk/index.js";
 import {
+  Permissions,
   PublicKey,
   Mina,
   AccountUpdate,
@@ -203,6 +209,12 @@ export async function buildTokenLaunchTransaction(params: {
           launchFee: UInt64.from(5_000_000_000),
           numberOfNewAccounts: UInt64.from(4),
         });
+        // the launch fee replaces the proving fee
+        if (developerAddress && developerFee)
+          AccountUpdate.createSigned(sender).send({
+            to: developerAddress,
+            amount: developerFee,
+          });
       } else {
         const feeAccountUpdate = AccountUpdate.createSigned(sender);
         feeAccountUpdate.balance.subInPlace(
@@ -306,6 +318,10 @@ export async function buildTokenTransaction(params: {
   if (typeof nonce !== "number") throw new Error("Nonce must be a number");
   if (txType === undefined) throw new Error("Tx type is required");
   if (typeof txType !== "string") throw new Error("Tx type must be a string");
+  if (txType === "token:airdrop")
+    throw new Error(
+      "Build one token:transfer for each recipient of the airdrop"
+    );
   const sender = PublicKey.fromBase58(args.sender);
   const tokenAddress = PublicKey.fromBase58(args.tokenAddress);
   const offerAddress =
@@ -337,7 +353,6 @@ export async function buildTokenTransaction(params: {
   if (
     !to &&
     (txType === "token:transfer" ||
-      txType === "token:airdrop" ||
       txType === "token:mint")
   )
     throw new Error("To address is required");
@@ -355,7 +370,7 @@ export async function buildTokenTransaction(params: {
       : undefined;
   const slippage = UInt32.from(
     Math.round(
-      "slippage" in args && args.slippage !== undefined ? args.slippage : 50
+      "slippage" in args && args.slippage !== undefined ? args.slippage : 5
     )
   );
 
@@ -449,12 +464,7 @@ export async function buildTokenTransaction(params: {
   await fetchMinaAccount({
     publicKey: sender,
     tokenId,
-    force: (
-      [
-        "token:transfer",
-        "token:airdrop",
-      ] satisfies TokenTransactionType[] as TokenTransactionType[]
-    ).includes(txType),
+    force: txType === "token:transfer",
   });
 
   if (to) {
@@ -554,6 +564,15 @@ export async function buildTokenTransaction(params: {
       ? !Mina.hasAccount(bidAddress)
       : false;
 
+  if (
+    (txType === "token:offer:create" || txType === "token:bid:create") &&
+    !isNewBidOfferAccount &&
+    args.whitelist
+  )
+    throw new Error(
+      "The offer or bid exists already, use token:offer:whitelist or token:bid:whitelist to change its whitelist"
+    );
+
   const isNewBuyAccount =
     txType === "token:offer:buy" ? !Mina.hasAccount(sender, tokenId) : false;
   let isNewSellAccount: boolean = false;
@@ -588,7 +607,6 @@ export async function buildTokenTransaction(params: {
 
   const isNewTransferMintAccount =
     (txType === "token:transfer" ||
-      txType === "token:airdrop" ||
       txType === "token:mint") &&
     to
       ? !Mina.hasAccount(to, tokenId)
@@ -642,13 +660,20 @@ export async function buildTokenTransaction(params: {
         );
       break;
   }
+  // The bid contract trades the token in its state, not the one that the caller has asked for
+  if (
+    bidContract &&
+    txType.startsWith("token:bid:") &&
+    !isNewBidOfferAccount &&
+    !bidContract.token.get().equals(tokenAddress).toBoolean()
+  )
+    throw new Error("The bid is for another token");
 
   switch (txType) {
     case "token:mint":
     case "token:burn":
     case "token:redeem":
     case "token:transfer":
-    case "token:airdrop":
     case "token:offer:create":
     case "token:bid:create":
     case "token:offer:buy":
@@ -663,6 +688,56 @@ export async function buildTokenTransaction(params: {
           "Invalid token verification key, token contract has to be upgraded"
         );
       break;
+  }
+
+  // The limits of the bonding curve. The prover builds the transaction again and must get the same ones,
+  // also if the curve has changed since then. A server must not take them from a new request: with false limits,
+  // only the price protects the user
+  let minSupply = limitFrom("minSupply" in args ? args.minSupply : undefined);
+  let minReserve = limitFrom(
+    "minReserve" in args ? args.minReserve : undefined
+  );
+  let maxSupply = limitFrom("maxSupply" in args ? args.maxSupply : undefined);
+  if (adminType === "bondingCurve") {
+    if (txType === "token:mint" && price && !minSupply) {
+      const { reserve, supply } = await fetchBondingCurve(
+        bondingCurveAdminContract
+      );
+      // the contract does not sell for less than the reserve per token
+      if (supply > 0n && price.toBigInt() * supply < reserve * 1_000_000_000n) {
+        const share = (reserve * 1_000_000_000n) / supply + 1n;
+        // with 1% more, the mint also works after other transactions in the same block
+        throw new Error(
+          `The reserve per token of the bonding curve is ${share}. The price must be higher, for example ${
+            (share * 101n) / 100n + 1n
+          }`
+        );
+      }
+      minSupply = bondingCurveAdminContract.mintLimit(price);
+    }
+    if (txType === "token:redeem" && !(minReserve && maxSupply)) {
+      await fetchBondingCurve(bondingCurveAdminContract);
+      ({ minReserve, maxSupply } =
+        bondingCurveAdminContract.redeemLimits(slippage));
+    }
+  }
+
+  // The owner of an offer or a bid can change its price before the transaction is built
+  if (txType === "token:offer:buy" || txType === "token:bid:sell") {
+    if (price === undefined) throw new Error("Error: Price is required");
+    const isBuy = txType === "token:offer:buy";
+    const contract = isBuy ? offerContract : bidContract;
+    const currentPrice = contract?.price.get();
+    if (
+      currentPrice === undefined ||
+      (isBuy
+        ? currentPrice.greaterThan(price)
+        : currentPrice.lessThan(price)
+      ).toBoolean()
+    )
+      throw new Error(
+        `The price of the ${isBuy ? "offer" : "bid"} has changed to ${currentPrice}`
+      );
   }
 
   const tx = await Mina.transaction({ sender, fee, memo, nonce }, async () => {
@@ -685,6 +760,12 @@ export async function buildTokenTransaction(params: {
           amount: developerFee,
         });
       }
+    } else if (developerAddress && developerFee) {
+      // mint() and redeem() pay for the new accounts and pay the fee of the curve
+      AccountUpdate.createSigned(sender).send({
+        to: developerAddress,
+        amount: developerFee,
+      });
     }
     switch (txType) {
       case "token:mint":
@@ -693,7 +774,9 @@ export async function buildTokenTransaction(params: {
         if (adminType === "bondingCurve") {
           if (price === undefined)
             throw new Error("Error: Price is required for bonding curve mint");
-          await bondingCurveAdminContract.mint(to, amount, price);
+          if (minSupply === undefined)
+            throw new Error("Error: The limit of the bonding curve is missing");
+          await bondingCurveAdminContract.mint(to, amount, price, minSupply);
         } else {
           await zkToken.mint(to, amount);
         }
@@ -704,10 +787,14 @@ export async function buildTokenTransaction(params: {
           throw new Error("Error: Invalid admin type for redeem");
         if (amount === undefined) throw new Error("Error: Amount is required");
         if (price === undefined) throw new Error("Error: Price is required");
-        if (slippage === undefined)
-          throw new Error("Error: Slippage is required");
-
-        await bondingCurveAdminContract.redeem(amount, price, slippage);
+        if (minReserve === undefined || maxSupply === undefined)
+          throw new Error("Error: The limits of the bonding curve are missing");
+        await bondingCurveAdminContract.redeem(
+          amount,
+          price,
+          minReserve,
+          maxSupply
+        );
 
         break;
 
@@ -840,6 +927,14 @@ export async function buildTokenTransaction(params: {
             ...args,
             whitelist: whitelist?.toString(),
           }
+        : adminType === "bondingCurve" && txType === "token:mint"
+        ? { ...args, minSupply: minSupply?.toString() }
+        : txType === "token:redeem"
+        ? {
+            ...args,
+            minReserve: minReserve?.toString(),
+            maxSupply: maxSupply?.toString(),
+          }
         : args,
     tx,
     adminType,
@@ -958,6 +1053,13 @@ export async function getTokenSymbolAndAdmin(params: {
       "FungibleTokenBondingCurveAdmin",
       adminContract.zkapp?.appState
     );
+    // Somebody who already has tokens must be able to sell them, also if the curve is bad
+    if (
+      txType === "token:mint" ||
+      txType === "token:offer:buy" ||
+      txType === "token:bid:create"
+    )
+      await assertBondingCurve(adminContractPublicKey, tokenAddress);
   } else {
     console.error("Unknown admin verification key", {
       hash: adminVerificationKey.hash.toJSON(),
@@ -1027,4 +1129,87 @@ export async function getTokenSymbolAndAdmin(params: {
     isToNewAccount,
     verificationKeyHashes,
   };
+}
+
+/** A limit of the bonding curve from an earlier `request`. */
+function limitFrom(value: string | undefined): UInt64 | undefined {
+  if (value === undefined) return undefined;
+  if (!/^\d+$/.test(value))
+    throw new Error("The limit of the bonding curve is not a number");
+  return UInt64.from(value);
+}
+
+/**
+ * Anybody can deploy a contract with the key of the bonding curve, and give it other permissions or a false state.
+ * Throws if the deployer could take the MINA of the buyers in this way.
+ * It cannot see tokens that were created before the deployment of the token contract,
+ * so offer only tokens whose deployment was checked, for example the ones launched by your own service.
+ */
+async function assertBondingCurve(
+  curveAddress: PublicKey,
+  tokenAddress: PublicKey
+): Promise<void> {
+  const curve = new FungibleTokenBondingCurveAdmin(curveAddress);
+  const { reserve, supply } = await fetchBondingCurve(curve);
+  const account = Mina.getAccount(curveAddress);
+  const { zkapp } = account;
+  // The same permissions as in deploy(). With others, somebody could take the reserve or stop the redemptions
+  assertExactPermissions("bonding curve", account, {
+    access: Permissions.proof(),
+    setVerificationKey:
+      Permissions.VerificationKey.impossibleDuringCurrentVersion(),
+    setPermissions: Permissions.impossible(),
+  });
+  // Its admin contract could be replaced by one that mints without a payment
+  assertContractPermissions("token contract", Mina.getAccount(tokenAddress));
+  const tokenId = TokenId.derive(tokenAddress);
+  await fetchMinaAccount({ publicKey: tokenAddress, tokenId, force: true });
+  // A redemption must be able to lower the balances of these two accounts
+  const supplyAccounts = [
+    Mina.getAccount(curveAddress, curve.deriveTokenId()),
+    Mina.getAccount(tokenAddress, tokenId),
+  ];
+  for (const supplyAccount of supplyAccounts)
+    assertExactPermissions("supply of the bonding curve", supplyAccount, {
+      send: Permissions.none(),
+      setPermissions: Permissions.impossible(),
+    });
+  if (
+    [account, ...supplyAccounts].some(({ timing }) => timing.isTimed.toBoolean())
+  )
+    throw new Error("A part of the bonding curve is locked");
+  if (!curve.token.get().equals(tokenAddress).toBoolean())
+    throw new Error("The bonding curve belongs to another token");
+  if (
+    zkapp?.provedState.toBoolean() !== true ||
+    curve.insideMint.get().toBoolean()
+  )
+    throw new Error("The bonding curve has a wrong state");
+  const { startPrice, curveK, fee, mintingIsAllowed } =
+    BondingCurveParams.unpack(curve.curve.get());
+  // The first mint opens the curve. Tokens that exist before it were not sold by the curve, and nobody can redeem them
+  if (supply > 0n && !mintingIsAllowed.toBoolean())
+    throw new Error("The bonding curve is not open");
+  if (startPrice.toBigInt() === 0n || curveK.toBigInt() === 0n)
+    throw new Error("The bonding curve has a wrong price");
+  if (fee.toBigint() > 10_000n)
+    throw new Error("The fee of the bonding curve is above 10%");
+  const circulating = Mina.getBalance(tokenAddress, tokenId).toBigInt();
+  // Every token was paid with at least the start price
+  if (
+    circulating > supply ||
+    reserve * 1_000_000_000n < startPrice.toBigInt() * supply
+  )
+    throw new Error("Some tokens of the bonding curve were not paid");
+}
+
+/** Returns the MINA of the bonding curve and the supply that it uses for the price. */
+async function fetchBondingCurve(
+  curve: FungibleTokenBondingCurveAdmin
+): Promise<{ reserve: bigint; supply: bigint }> {
+  const tokenId = curve.deriveTokenId();
+  await fetchMinaAccount({ publicKey: curve.address, force: true });
+  await fetchMinaAccount({ publicKey: curve.address, tokenId, force: true });
+  const { reserve, supply } = curve.getReserveAndSupply();
+  return { reserve: reserve.toBigInt(), supply: supply.toBigInt() };
 }
