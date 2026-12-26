@@ -7,4 +7,5 @@ export * from "./rfqv2.js";
 export * from "./agent-account.js";
 export * from "./agent-control.js";
 export * from "./usdcx-bridge.js";
+export * from "./usdcx-relay.js";
 export * from "./scan-proxy.js";

@@ -16,7 +16,6 @@ export * from "./proto/silvana/ledger/v1/cip56_pb.js";
 export * from "./proto/silvana/ledger/v1/onboarding_pb.js";
 export * from "./proto/silvana/ledger/v1/recurring_pb.js";
 export * from "./proto/silvana/ledger/v1/multicall_pb.js";
-export * from "./proto/silvana/ledger/v1/lock_pb.js";
 export * from "./proto/silvana/ledger/v1/faucet_pb.js";
 export * from "./proto/silvana/ledger/v1/party_topology_pb.js";
 
