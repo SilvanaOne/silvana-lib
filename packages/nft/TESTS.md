@@ -2,10 +2,10 @@
 
 ## Installation
 
-```
+```sh
 git clone https://github.com/SilvanaOne/silvana-lib
 cd silvana-lib
-npm i
+npm install
 npm run build
 ```
 
@@ -99,27 +99,11 @@ RERUN=6 npm run devnet:auction:matrix
 
 ### Test coverage
 
-Test coverage results:
-
-https://docs.minanft.io/coverage/
-
-| **Contract**   | **Test Statements Coverage** |
-| -------------- | ---------------------------- |
-| NFT            | 100%                         |
-| Collection     | 99.65%                       |
-| Standard Admin | 100%                         |
-| Advanced Admin | 98.33%                       |
-| Auction        | 100%                         |
-| Offer          | 100%                         |
-| Bid            | 98.97%                       |
-
-To rerun:
-
 ```sh
 npm run nft:coverage
 ```
 
-It takes few hours to rerun
+It runs all combinations on the local network, so it takes several hours. The report is in `packages/nft/coverage`.
 
 ## Examples
 
@@ -157,15 +141,24 @@ The transfer can be impossible, for example because the admin contract does not 
 
 ### Game example
 
-The game is a simple game of guessing the 7 numbers that represent the hex number of the colors encoded in the phrase "Richard Of York Gave Battle In Vain"
+The players guess 7 numbers: the hex numbers of the colors encoded in the phrase "Richard Of York Gave Battle In Vain"
 
-The player can update the metadata of his NFT to put the number of colors he guessed right. The first ANY player to guess all 7 colors wins the game and can claim the NFT.
+The player can update the metadata of his NFT to put the number of colors he guessed right. The first player to guess all 7 colors wins the game and can claim the NFT.
 
 #### The steps
 
-1. Default contract factory is used:
+1. The default contract factory gets the contract of the game as the update contract:
 
-```typescript
+```ts
+import {
+  NFTAdmin,
+  NFTStandardUpdate,
+  NonFungibleTokenContractsFactory,
+} from "@silvana-one/nft";
+
+// The test has a contract with the rules of the game here
+class ColorGame extends NFTStandardUpdate {}
+
 const { Collection } = NonFungibleTokenContractsFactory({
   adminContract: NFTAdmin,
   updateFactory: () => ColorGame,

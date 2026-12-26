@@ -28,6 +28,7 @@
   },
   "files": [
     "dist",
+    "!dist/*.tsbuildinfo",
     "src",
     "package.json",
     "README.md",

@@ -1,73 +1,127 @@
-# Upgradable Interface for Mina zkApps
+# @silvana-one/upgradable
 
-## Upgrade Authority Contract
+`VerificationKeyUpgradeAuthority` is a contract on Mina that approves new versions of other contracts. Validators vote on the new verification keys. A contract can ask the authority whether its new key is approved. `NFTAdvancedAdmin` of [@silvana-one/nft](https://github.com/SilvanaOne/silvana-lib/tree/main/packages/nft) does this.
 
-The **Upgrade Authority Contract** provides a secure mechanism for upgrading the verification keys of smart contracts without requiring redeployment. It manages a list of validators who can vote on upgrade proposals, ensuring that only authorized upgrades are applied.
+## Install
 
-#### Key Features
+```sh
+npm install @silvana-one/upgradable @silvana-one/storage o1js@3.1.0
+```
 
-- **Verification Key Management**: Allows for secure upgrades of verification keys for other contracts.
-- **Validators Governance**: Maintains a list of authorized validators who can vote on upgrade proposals.
-- **Secure Voting Mechanism**: Implements Zero-Knowledge proofs to validate votes from validators without revealing sensitive information.
-- **Upgrade Database Management**: Keeps track of upgrade proposals and their validity periods.
-- **Event Emissions**: Emits events when validators list or upgrade database is updated.
+It needs Node 26 or newer, or a bundler for the browser.
 
-#### State Variables
+## What the contract stores
 
-- `verificationKeyHash`: The hash of the proof verification key (`Field`).
-- `validators`: The hash representing the current state of the validators list (`Field`).
-- `upgradeDatabasePacked`: Packed state containing the upgrade database information (`UpgradeDatabaseStatePacked`).
-- `listNumber`: How many times the validators list was changed (`Field`).
+| State | What it is |
+| --- | --- |
+| `validators` | Hash of the list of validators, of its size and of the chain |
+| `verificationKeyHash` | Hash of the verification key of `ValidatorsVoting`, the program that counts the votes |
+| `upgradeDatabasePacked` | Root and IPFS hash of the list with the approved upgrades, its version, the slot from which it is valid, and the address of the next authority |
+| `listNumber` | How many times the validators have changed their list |
 
-#### Key Methods
+The lists are files on IPFS.
 
-```typescript:src/upgrade/upgrade.ts
-class VerificationKeyUpgradeAuthority extends SmartContract implements UpgradeAuthorityBase {
-  @method
-  async initialize(validators: ValidatorsState, storage: Storage, verificationKeyHash: Field) {
-    // Initialize the contract with validators and set the verification key hash
-  }
+## Methods
 
-  @method.returns(UpgradeAuthorityAnswer)
-  async verifyUpgradeData(data: VerificationKeyUpgradeData): Promise<UpgradeAuthorityAnswer> {
-    // Verify the upgrade data provided by another contract
-  }
+- `deploy()` and `initialize(validators, storage, verificationKeyHash)`: call both in the same transaction. `initialize()` works only once.
+- `verifyUpgradeData(data)`: other contracts call it. It fails if the validators did not approve the upgrade.
+- `updateDatabase(proof, vk)`: replaces the list of the approved upgrades. The version of the new list must be higher. All entries of one contract must lead to its newest key, because anyone can use an entry that is still in the list.
+- `updateValidatorsList(validators, storage, proof, vk)`: replaces the validators. `validators` must be the list that they voted for. They do not vote for `storage`, so check the file against the root of the list.
 
-  @method
-  async updateDatabase(proof: ValidatorsVotingProof, vk: VerificationKey) {
-    // Update the upgrade database after validator consensus
-  }
+The contract emits the events `validatorsList` and `updateDatabase`.
 
-  @method
-  async updateValidatorsList(validators: ValidatorsState, storage: Storage, proof: ValidatorsVotingProof, vk: VerificationKey) {
-    // Update the validators list based on validator votes
-  }
+## How the validators vote
 
-  // ... Additional methods and helper functions
+1. Make a `ValidatorsDecision`. Its `message` must be the current `listNumber` of the contract. After a change of the list, all earlier decisions are refused. An approved decision that nobody has sent stays valid until it expires. To cancel all of them, let the validators replace the list with the same list: this also raises `listNumber`. The decision also has the type of the decision, the address of the contract, the chain, the current validators, the new data and the slot in which the decision expires.
+2. Every validator makes a nullifier, so that nobody can vote twice, and signs the decision together with the vote:
+
+```ts
+import { ValidatorsDecision } from "@silvana-one/upgradable";
+import { Bool, Nullifier, PrivateKey, Signature } from "o1js";
+
+function vote(validator: PrivateKey, decision: ValidatorsDecision) {
+  const nullifier = Nullifier.fromJSON(
+    decision.createJsonNullifier({ network: "testnet", privateKey: validator })
+  );
+  const yes = Bool(true);
+  const no = Bool(false);
+  const abstain = Bool(false);
+  const signature = Signature.create(
+    validator,
+    decision.createVoteMessage({ yes, no, abstain })
+  );
+  return { nullifier, yes, no, abstain, signature };
 }
 ```
 
-#### Events
+3. `ValidatorsVoting` counts the votes. `startVoting()` makes the first proof, `vote()` makes a proof for each vote, and `merge()` joins two proofs. The input of the last proof must be the state before the first vote: `ValidatorsDecisionState.startVoting(decision)`.
+4. Send the last proof with `updateDatabase()` or `updateValidatorsList()`. Convert it with `ValidatorsVotingProof.fromProof(proof)`. More than a half of all validators must vote "yes".
 
-- `validatorsList`: Emitted when the validators list is updated.
-- `updateDatabase`: Emitted when the upgrade database is updated.
+[The tests](https://github.com/SilvanaOne/silvana-lib/tree/main/packages/upgradable/test) have a complete example.
 
-#### Notes
+## A contract that can be upgraded
 
-- **Validator Governance**: Validators can vote on upgrade proposals. The contract uses Zero-Knowledge proofs (ZkPrograms) to verify validator votes securely.
-- **Upgrade Process**: Contracts wishing to upgrade their verification keys interact with the Upgrade Authority Contract to verify that the new verification key is authorized.
-- **Validators List Management**: The validators list is stored as a Merkle Tree for efficient verification and can be updated through consensus.
-- **Off-chain Data**: Some data, like the full validators list, is stored off-chain (e.g., in IPFS) with only the root hash stored on-chain to optimize performance.
-- **Security**: The contract ensures that only valid upgrade proposals that have been approved by the required number of validators are executed.
-- **Each decision counts for one validators list**: `message` in `ValidatorsDecision` must be the current `listNumber`. Read it from the contract before the vote. After a change of the validators list, all earlier decisions are refused, also when an earlier list comes back.
-- **Upgrade Database**: For each contract address, all entries of the database must lead to the newest verification key. Anyone can use an entry that is still in the database, so remove or replace the old entries with every update.
+It implements the type `UpgradableContract`. In the method that sets the new key, it calls the authority:
 
-#### Usage Example
+```ts
+import {
+  VerificationKeyUpgradeAuthority,
+  VerificationKeyUpgradeData,
+} from "@silvana-one/upgradable";
+import {
+  Field,
+  method,
+  Mina,
+  Permissions,
+  Provable,
+  PublicKey,
+  SmartContract,
+  State,
+  state,
+  VerificationKey,
+  type DeployArgs,
+} from "o1js";
 
-This contract is essential for scenarios where:
+class MyContract extends SmartContract {
+  @state(PublicKey) upgradeAuthority = State<PublicKey>();
 
-- **Decentralized Governance**: Multiple validators need to agree on contract upgrades, ensuring no single party can unilaterally upgrade the contract.
-- **Secure Contract Upgrades**: Contracts can securely upgrade their verification keys without redeploying, maintaining continuity and state.
-- **Regulated Environments**: Applications requiring compliance and oversight can leverage validator governance for contract changes.
+  async deploy(args: DeployArgs & { upgradeAuthority: PublicKey }) {
+    await super.deploy(args);
+    this.upgradeAuthority.set(args.upgradeAuthority);
+    this.account.permissions.set({
+      ...Permissions.default(),
+      setVerificationKey:
+        Permissions.VerificationKey.proofDuringCurrentVersion(),
+      setPermissions: Permissions.impossible(),
+    });
+  }
 
-For a contract to utilize the Upgrade Authority Contract, it needs to implement the `UpgradableContract` interface and interact with the `VerificationKeyUpgradeAuthority` for upgrading its verification key securely.
+  @method async upgradeVerificationKey(vk: VerificationKey) {
+    const authority = new VerificationKeyUpgradeAuthority(
+      this.upgradeAuthority.getAndRequireEquals()
+    );
+    // Mina has no precondition for the key, so this value is not proved
+    const previousVerificationKeyHash = Provable.witness(Field, () => {
+      const hash = Mina.getAccount(this.address).zkapp?.verificationKey?.hash;
+      if (!hash) throw new Error("Fetch the account of the contract first");
+      return hash;
+    });
+    const answer = await authority.verifyUpgradeData(
+      new VerificationKeyUpgradeData({
+        address: this.address,
+        tokenId: this.tokenId,
+        previousVerificationKeyHash,
+        newVerificationKeyHash: vk.hash,
+      })
+    );
+    answer.isVerified.assertTrue();
+    this.account.verificationKey.set(vk);
+  }
+}
+```
+
+The answer also has `nextUpgradeAuthority`. If it is set, store this address: the next upgrade needs the new authority. `NFTAdvancedAdmin` shows how.
+
+## License
+
+Apache-2.0

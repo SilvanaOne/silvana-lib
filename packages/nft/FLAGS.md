@@ -2,7 +2,9 @@
 
 ## NFT flags
 
-```typescript
+```ts
+import { Bool, PublicKey, Struct, UInt64 } from "o1js";
+
 /**
  * Represents the data associated with an NFT, including state and permission flags.
  */
@@ -35,12 +37,14 @@ class NFTData extends Struct({
   isPaused: Bool,
   /** Determines whether the owner's authorization is required to upgrade the NFT's verification key (readonly). */
   requireOwnerAuthorizationToUpgrade: Bool, // readonly
-})
+}) {}
 ```
 
 ## Collection flags
 
-```typescript
+```ts
+import { Bool, Struct, UInt32, UInt64 } from "o1js";
+
 /**
  * Represents the data associated with an NFT collection, including configuration parameters and permission flags.
  */
@@ -57,7 +61,7 @@ class CollectionData extends Struct({
   isPaused: Bool,
   /** The public key part (isOdd) of the pending creator. The x field is written to the contract state as pendingCreatorX */
   pendingCreatorIsOdd: Bool,
-})
+}) {}
 ```
 
 ## Best Practices for Using NFT and Collection Flags
@@ -125,16 +129,16 @@ Below is a more detailed guide for a collection creator on each flag, how they c
 
    - **Meaning**: Lets you pause the NFT, stopping most updates and transfers.
    - **Interaction**:
-     - Only meaningful if your contract logic specifically checks `isPaused` to block actions.
+     - The owner of the NFT pauses it with `pauseNFTBySignature()` or `pauseNFTByProof()`, and resumes it with `resumeNFT()` or `resumeNFTByProof()`.
      - Typically used for safety, disputes, or maintenance.
-   - **Example**: If you suspect fraudulent activity, you can call the `pause` method (given this is `true`) to halt NFT transfers.
+   - **Example**: If you suspect fraudulent activity, the owner can call `pauseNFTBySignature()` (if this is `true`) to stop the transfers of the NFT.
 
 9. **isPaused (Bool)**
 
    - **Meaning**: Denotes the current pause status of the NFT.
    - **Interaction**:
      - Changes from `false` to `true` by calling a contract method, which checks if `canPause` is `true`.
-     - When set to `true`, transfers/approvals (and possibly updates) are blocked, depending on your code logic.
+     - When set to `true`, transfers and approvals fail. An update with a proof is still possible: the ZkProgram for the metadata must check `isPaused` itself.
    - **Example**: If your NFT is forcibly paused due to a dispute, `isPaused` changes to `true`, and no one can transfer it until resumed.
 
 10. **requireOwnerAuthorizationToUpgrade (Bool)**
@@ -200,8 +204,8 @@ Below is a more detailed guide for a collection creator on each flag, how they c
 
 **Pausing and Approvals**
 
-- If `isPaused = true` for the NFT, nobody can call `approveAddress` or `transfer` unless your code explicitly permits it.
-- If the entire collection’s `isPaused = true`, it might override the NFT’s own flags or block collection-level operations such as minting or upgrading.
+- If `isPaused = true` for the NFT, the methods that approve or transfer it fail.
+- If the entire collection’s `isPaused = true`, all methods that change something in the collection fail, except `resume()`. So the NFTs cannot be minted, transferred, updated or upgraded.
 
 **Fee Combinations**
 
