@@ -9,9 +9,9 @@ import path from "path";
     process.exit(1);
   }
 
-  // Validate version format (x.y.z)
-  if (!/^\d+\.\d+\.\d+$/.test(version)) {
-    console.error("Version must be in format x.y.z");
+  // Validate version format (x.y.z or a prerelease such as x.y.z-mesa.0)
+  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$/.test(version)) {
+    console.error("Version must be in format x.y.z or x.y.z-tag.n");
     process.exit(1);
   }
 
@@ -50,16 +50,18 @@ import path from "path";
     packageJson.version = version;
 
     // Update dependencies
-    ["devDependencies", "peerDependencies"].forEach((depType) => {
-      const deps = packageJson[depType];
-      if (deps) {
-        Object.keys(deps).forEach((depName) => {
-          if (/^@silvana-one\//.test(depName)) {
-            deps[depName] = version;
-          }
-        });
+    ["dependencies", "devDependencies", "peerDependencies"].forEach(
+      (depType) => {
+        const deps = packageJson[depType];
+        if (deps) {
+          Object.keys(deps).forEach((depName) => {
+            if (/^@silvana-one\//.test(depName)) {
+              deps[depName] = version;
+            }
+          });
+        }
       }
-    });
+    );
 
     // Write updated package.json back to file
     try {

@@ -9,7 +9,6 @@ import "silvana/ledger/v1/dvp.proto";
 import "silvana/ledger/v1/cip56.proto";
 import "silvana/ledger/v1/recurring.proto";
 import "silvana/ledger/v1/multicall.proto";
-import "silvana/ledger/v1/lock.proto";
 import "silvana/ledger/v1/fees.proto";
 import "silvana/ledger/v1/usdcx.proto";
 import "silvana/ledger/v1/control.proto";
@@ -33,6 +32,9 @@ option go_package = "github.com/SilvanaOne/canton-agent/proto;ledger";
 message PrepareTransactionRequest {
   TransactionOperation operation = 1;
 
+  reserved 23 to 26;  // retired lock operations
+  reserved "lock_holdings", "process_lock_unlock_requests", "resize_lock", "terminate_lock";
+
   oneof params {
     PayFeeParams pay_fee = 10;
     ProposeDvpParams propose_dvp = 11;
@@ -47,10 +49,7 @@ message PrepareTransactionRequest {
     AcceptCip56Params accept_cip56 = 20;
     SplitCcParams split_cc = 21;
     ExecuteMultiCallParams execute_multicall = 22;
-    LockHoldingsParams lock_holdings = 23;
-    ProcessLockUnlockRequestsParams process_lock_unlock_requests = 24;
-    ResizeLockParams resize_lock = 25;
-    TerminateLockParams terminate_lock = 26;
+    // Fields 23-26 are reserved above.
     PrepayTrafficParams prepay_traffic = 27;
     CancelDvpProposalParams cancel_dvp_proposal = 28;
     RejectDvpProposalParams reject_dvp_proposal = 29;

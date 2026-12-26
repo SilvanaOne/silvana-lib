@@ -1,0 +1,190 @@
+syntax = "proto3";
+
+package silvana.orderbook.v1;
+
+option go_package = "github.com/SilvanaOne/canton-agent/proto;orderbook";
+
+// USDCx bridge reads and sends on Ethereum and Circle's xReserve API for the token's party.
+// The server fixes every endpoint, contract and request shape; callers give typed values only.
+service UsdcxRelayService {
+  rpc GetEthHead(GetEthHeadRequest) returns (GetEthHeadResponse);
+  rpc GetEthReceipt(GetEthReceiptRequest) returns (GetEthReceiptResponse);
+  rpc GetEthTransactionKnown(GetEthTransactionKnownRequest)
+      returns (GetEthTransactionKnownResponse);
+  rpc GetEthNonce(GetEthNonceRequest) returns (GetEthNonceResponse);
+  rpc GetEthBalance(GetEthBalanceRequest) returns (GetEthBalanceResponse);
+  rpc GetEthFees(GetEthFeesRequest) returns (GetEthFeesResponse);
+  rpc GetXReserveState(GetXReserveStateRequest) returns (GetXReserveStateResponse);
+  rpc FindXReserveDeposits(FindXReserveDepositsRequest) returns (FindEthLogsResponse);
+  rpc FindEthReleases(FindEthReleasesRequest) returns (FindEthLogsResponse);
+  rpc EstimateEthGas(EstimateEthGasRequest) returns (EstimateEthGasResponse);
+  rpc SendEthRawTransaction(SendEthRawTransactionRequest)
+      returns (SendEthRawTransactionResponse);
+  rpc GetXReserveAttestations(GetXReserveAttestationsRequest)
+      returns (GetXReserveAttestationsResponse);
+  rpc GetXReserveWithdrawal(GetXReserveWithdrawalRequest) returns (GetXReserveWithdrawalResponse);
+  rpc QuoteXReserveWithdrawalFee(QuoteXReserveWithdrawalFeeRequest)
+      returns (QuoteXReserveWithdrawalFeeResponse);
+}
+
+// Addresses are 20 bytes and hashes 32 bytes. Ethereum amounts are decimal strings of base
+// units; the withdrawal fee quote takes and returns USDC decimals.
+
+message EthLog {
+  bytes address = 1;
+  repeated bytes topics = 2;
+  bytes data = 3;
+  uint64 log_index = 4;
+  bytes tx_hash = 5;
+  uint64 block_number = 6;
+}
+
+// The node's JSON-RPC error, when it answered with one.
+message EthNodeError {
+  int64 code = 1;
+  string message = 2;
+}
+
+message GetEthHeadRequest {}
+
+message GetEthHeadResponse {
+  string network = 1;  // "mainnet" or "testnet"
+  uint64 chain_id = 2;
+  uint64 block_number = 3;
+}
+
+message GetEthReceiptRequest {
+  bytes tx_hash = 1;
+}
+
+// Only the xReserve DepositedToRemote logs and the USDC Approval logs for xReserve.
+message GetEthReceiptResponse {
+  bool found = 1;
+  optional uint64 block_number = 2;
+  bytes block_hash = 3;
+  bool success = 4;
+  repeated EthLog logs = 5;
+}
+
+message GetEthTransactionKnownRequest {
+  bytes tx_hash = 1;
+}
+
+message GetEthTransactionKnownResponse {
+  bool known = 1;
+}
+
+message GetEthNonceRequest {
+  bytes address = 1;
+  bool pending = 2;  // count the node's mempool too
+}
+
+message GetEthNonceResponse {
+  uint64 nonce = 1;
+}
+
+enum EthBalanceKind {
+  ETH_BALANCE_KIND_UNSPECIFIED = 0;
+  ETH_BALANCE_KIND_ETH = 1;
+  ETH_BALANCE_KIND_USDC = 2;
+  ETH_BALANCE_KIND_USDC_XRESERVE_ALLOWANCE = 3;
+}
+
+message GetEthBalanceRequest {
+  bytes address = 1;
+  EthBalanceKind kind = 2;
+}
+
+message GetEthBalanceResponse {
+  string amount = 1;
+}
+
+message GetEthFeesRequest {}
+
+message GetEthFeesResponse {
+  string max_fee_per_gas = 1;
+  string max_priority_fee_per_gas = 2;
+}
+
+message GetXReserveStateRequest {}
+
+message GetXReserveStateResponse {
+  bool paused = 1;
+  bool canton_deposits_paused = 2;
+  bool canton_registered = 3;
+  bytes canton_remote_token = 4;
+  optional bool recipient_blocklisted = 5;  // unset when it could not be read
+}
+
+message FindXReserveDepositsRequest {
+  bytes depositor = 1;  // empty = any depositor
+  uint64 from_block = 2;
+}
+
+message FindEthReleasesRequest {
+  bytes recipient = 1;
+  uint64 from_block = 2;
+}
+
+message FindEthLogsResponse {
+  uint64 latest_block = 1;
+  repeated EthLog logs = 2;
+}
+
+message EstimateEthGasRequest {
+  bytes from = 1;
+  bytes to = 2;
+  bytes input = 3;
+  uint64 nonce = 4;
+}
+
+message EstimateEthGasResponse {
+  uint64 gas = 1;
+  EthNodeError node_error = 2;
+}
+
+message SendEthRawTransactionRequest {
+  bytes raw = 1;  // signed EIP-2718 bytes
+}
+
+message SendEthRawTransactionResponse {
+  bytes tx_hash = 1;
+  EthNodeError node_error = 2;
+}
+
+message GetXReserveAttestationsRequest {
+  bytes tx_hash = 1;
+}
+
+message XReserveAttestation {
+  optional uint32 remote_domain = 1;
+  string payload = 2;
+  string message_hash = 3;
+}
+
+message GetXReserveAttestationsResponse {
+  repeated XReserveAttestation attestations = 1;
+  string network = 2;  // the network the server serves: mainnet or testnet
+}
+
+message GetXReserveWithdrawalRequest {
+  string withdrawal_id = 1;
+}
+
+message GetXReserveWithdrawalResponse {
+  bool found = 1;
+  string status = 2;
+  repeated string transfer_spec_hashes = 3;
+  string network = 4;
+}
+
+message QuoteXReserveWithdrawalFeeRequest {
+  bytes recipient = 1;
+  string amount = 2;  // USDC, at most 6 decimals
+  bool fee_included = 3;
+}
+
+message QuoteXReserveWithdrawalFeeResponse {
+  string fee = 1;  // USDC
+  string network = 2;
+}
