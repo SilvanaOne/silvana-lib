@@ -274,12 +274,12 @@ paths:
                     isPaused: false
                     decimals: 9
                     tokenSymbol: TEST
-                    verificationKeyHash: "22278758441605771858700252645311428360030262698072838723799702480887091310093"
+                    verificationKeyHash: "6674627253064359195305036457205983310106375158796811048762094086228164531728"
                     uri: https://minatokens.com
                     version: 0
                     adminTokenSymbol: ""
                     adminUri: https://minatokens.com
-                    adminVerificationKeyHash: "20172938263834569171197221661527530681186299670687606810012808881888777415767"
+                    adminVerificationKeyHash: "5816122824607183722928731060004612360577316059345043949496658622042620950752"
                     adminVersion: 0
         "400":
           $ref: "#/components/responses/BadRequest"

@@ -12,6 +12,8 @@ It sends real transactions with all the main contracts, waits for the blocks and
 
 The costs are for a fee of 0.1 MINA. They are the fees and 1 MINA for every new account. All the other MINA comes back to the paying account at the end.
 
+The script uses the native backend of o1js, because WASM has a limit of 4 GB of memory, and all the contracts together need more. `O1JS_BACKEND=wasm` changes this, for example for one flow.
+
 The transactions come from the builders of `packages/abi`. There are no builders for auctions and for NFT bids, so these steps call the contracts.
 
 ## Local chain
