@@ -1,16 +1,16 @@
 {
   "name": "@silvana-one/mina-prover",
   "description": "Silvana Mina Prover",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@silvana-one/api": "2.0.0",
-    "@silvana-one/mina-utils": "2.0.0",
-    "@silvana-one/prover": "2.0.0",
+    "@silvana-one/api": "2.0.1",
+    "@silvana-one/mina-utils": "2.0.1",
+    "@silvana-one/prover": "2.0.1",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "o1js": "3.1.0",
@@ -51,9 +51,9 @@
   "license": "Apache-2.0",
   "main": "dist/web/index.js",
   "peerDependencies": {
-    "@silvana-one/api": "2.0.0",
-    "@silvana-one/mina-utils": "2.0.0",
-    "@silvana-one/prover": "2.0.0",
+    "@silvana-one/api": "2.0.1",
+    "@silvana-one/mina-utils": "2.0.1",
+    "@silvana-one/prover": "2.0.1",
     "o1js": "3.1.0"
   },
   "publishConfig": {
