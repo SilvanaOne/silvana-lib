@@ -567,7 +567,8 @@ export async function buildTokenTransaction(params: {
   if (
     (txType === "token:offer:create" || txType === "token:bid:create") &&
     !isNewBidOfferAccount &&
-    args.whitelist
+    // the returned request always has a whitelist, also an empty one
+    whitelist.isSome().toBoolean()
   )
     throw new Error(
       "The offer or bid exists already, use token:offer:whitelist or token:bid:whitelist to change its whitelist"

@@ -2,6 +2,11 @@
 
 All packages `@silvana-one/*` have the same version. `@silvana-one/coordination` has its own [changelog](packages/coordination/CHANGELOG.md).
 
+## 2.0.1
+
+- `@silvana-one/abi`: more tokens can be added to an existing offer, and more MINA to an existing bid. In 2.0.0, `buildTokenTransaction()` returned an empty whitelist in the `request` of `token:offer:create` and `token:bid:create`, and then refused this `request` when the prover built the transaction again: "The offer or bid exists already". An empty whitelist now means the same as none.
+- All packages contain the file `LICENSE` now. The license is still Apache-2.0.
+
 ## 2.0.0
 
 Mina's hard fork "Mesa" of 2026 changed the proof system and raised the state of an account from 8 to 32 fields. Version 1.x does not work with Mina after the fork. Version 2.0.0 works with o1js 3.1.0, and only with contracts that were deployed after the fork.

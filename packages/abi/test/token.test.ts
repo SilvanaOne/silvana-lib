@@ -64,6 +64,18 @@ before(() =>
   )
 );
 
+/** What the transaction does. The rest of the account updates has random values. */
+const effectsOf = ({ transaction }: Mina.Transaction<false, false>) =>
+  transaction.accountUpdates.map(({ body }) =>
+    JSON.stringify([
+      body.publicKey,
+      body.tokenId,
+      body.balanceChange,
+      body.update.appState,
+      body.preconditions.account.balance,
+    ])
+  );
+
 async function launch(
   admin: OmitEach<LaunchArgs, "sender" | "symbol" | "uri">
 ) {
@@ -72,20 +84,25 @@ async function launch(
   const address = key.toPublicKey();
   const adminAddress = adminKey.toPublicKey();
   const tokenAddress = address.toBase58();
-  const { tx } = await buildTokenLaunchTransaction({
-    chain,
-    args: {
-      ...admin,
-      symbol: "TEST",
-      uri: URI,
-      sender: creator.toBase58(),
-      nonce: nonceOf(creator),
-      tokenAddress,
-      adminContractAddress: adminAddress.toBase58(),
-    },
-    provingKey: prover.toBase58(),
-    provingFee: units(0.1),
+  const buildLaunch = (args: LaunchArgs) =>
+    buildTokenLaunchTransaction({
+      chain,
+      args,
+      provingKey: prover.toBase58(),
+      provingFee: units(0.1),
+    });
+  const { tx, request } = await buildLaunch({
+    ...admin,
+    symbol: "TEST",
+    uri: URI,
+    sender: creator.toBase58(),
+    nonce: nonceOf(creator),
+    tokenAddress,
+    adminContractAddress: adminAddress.toBase58(),
   });
+  // The prover builds the transaction again
+  const rebuilt = await buildLaunch(request);
+  assert.deepStrictEqual(effectsOf(rebuilt.tx), effectsOf(tx));
   await submit(tx, [creator.key, key, adminKey]);
 
   /** Builds and sends a transaction with this token. */
@@ -94,19 +111,24 @@ async function launch(
     args: OmitEach<TokenArgs, "sender" | "tokenAddress">,
     signers: PrivateKey[] = []
   ) {
-    const result = await buildTokenTransaction({
-      chain,
-      args: {
-        ...args,
-        sender: sender.toBase58(),
-        nonce: nonceOf(sender),
-        tokenAddress,
-        developerFee: units(0.2),
-      } as TokenArgs,
-      provingKey: prover.toBase58(),
-      provingFee: units(0.1),
-      developerAddress: developer.toBase58(),
-    });
+    const build = (args: TokenArgs) =>
+      buildTokenTransaction({
+        chain,
+        args,
+        provingKey: prover.toBase58(),
+        provingFee: units(0.1),
+        developerAddress: developer.toBase58(),
+      });
+    const result = await build({
+      ...args,
+      sender: sender.toBase58(),
+      nonce: nonceOf(sender),
+      tokenAddress,
+      developerFee: units(0.2),
+    } as TokenArgs);
+    // The prover builds the transaction again
+    const rebuilt = await build(result.request);
+    assert.deepStrictEqual(effectsOf(rebuilt.tx), effectsOf(result.tx));
     await submit(result.tx, [sender.key, ...signers]);
     return result;
   }
