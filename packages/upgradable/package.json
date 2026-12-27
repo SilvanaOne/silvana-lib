@@ -1,7 +1,7 @@
 {
   "name": "@silvana-one/upgradable",
   "description": "Silvana Upgradable interface for Mina zkApps",
-  "version": "1.2.24",
+  "version": "2.0.0",
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
@@ -9,7 +9,7 @@
     "tslib": "^2.9.1"
   },
   "devDependencies": {
-    "@silvana-one/storage": "1.2.24",
+    "@silvana-one/storage": "2.0.0",
     "@types/node": "^26.6.12",
     "esbuild": "^0.28.2",
     "o1js": "3.1.0",
@@ -46,7 +46,7 @@
   "license": "Apache-2.0",
   "main": "dist/web/index.js",
   "peerDependencies": {
-    "@silvana-one/storage": "1.2.24",
+    "@silvana-one/storage": "2.0.0",
     "o1js": "3.1.0"
   },
   "publishConfig": {

@@ -1,7 +1,7 @@
 {
   "name": "@silvana-one/storage",
   "description": "Silvana Storage Library",
-  "version": "1.2.24",
+  "version": "2.0.0",
   "author": "DFST",
   "bugs": "https://github.com/SilvanaOne/silvana-lib/issues",
   "dependencies": {
